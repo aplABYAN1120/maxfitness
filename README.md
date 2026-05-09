@@ -1,56 +1,56 @@
-# react-framer-motion (starter template)
+# maxfitness
 
-Minimal Vite + React + TypeScript + Framer Motion starter. Copy the folder for any new project that needs animations out of the box.
+React + Vite + Firebase Auth + Framer Motion. Calls a backend (`/api/*`) for all AI work — no API key in the browser.
 
-## Use as a template for a new project
+## Local dev
 
-PowerShell:
+Requires the backend at `C:\Users\abyan\projects\maxfitness-backend` running on port 3001 (the Vite dev server proxies `/api` to it).
 
 ```powershell
-Copy-Item -Recurse C:\Users\abyan\code-templates\react-framer-motion C:\path\to\new-project
-Set-Location C:\path\to\new-project
-Remove-Item -Recurse -Force node_modules, package-lock.json -ErrorAction SilentlyContinue
-# Edit "name" in package.json to match the new project, then:
 npm install
 npm run dev
 ```
 
-## Scripts
+Open http://localhost:5173.
 
-- `npm run dev` — start the Vite dev server with HMR
-- `npm run build` — type-check and build for production into `dist/`
-- `npm run preview` — preview the production build locally
-- `npm run lint` — run ESLint
+## Demo mode vs auth mode
 
-## What's included
+- **Demo mode** (default, no `.env`): no sign-in, data in `localStorage`, AI works against the backend.
+- **Auth mode**: copy `.env.example` to `.env` and fill in `VITE_FIREBASE_*`. Sign-in becomes required; Firebase ID tokens get attached to every API call.
 
-- React 19 + TypeScript + Vite
-- [Framer Motion](https://www.framer.com/motion/) preconfigured
-- Example in `src/App.tsx` showing common patterns:
-  - Mount animations (`initial` / `animate`)
-  - Stagger via parent `variants` + `staggerChildren`
-  - `whileHover` / `whileTap` interactions
-  - Exit animations with `AnimatePresence`
+## Build
 
-## Common Framer Motion patterns
-
-```tsx
-// Simple mount
-<motion.div
-  initial={{ opacity: 0, y: 20 }}
-  animate={{ opacity: 1, y: 0 }}
-  transition={{ duration: 0.4 }}
-/>
-
-// Spring
-transition={{ type: 'spring', stiffness: 240, damping: 22 }}
-
-// Stagger children
-const parent = { show: { transition: { staggerChildren: 0.08 } } }
-const child  = { hidden: { opacity: 0 }, show: { opacity: 1 } }
-
-// Exit
-<AnimatePresence>
-  {open && <motion.div key="x" exit={{ opacity: 0 }} />}
-</AnimatePresence>
+```powershell
+npm run build      # → dist/
+npm run preview    # serve dist/ on a local port
 ```
+
+## Deploy
+
+Firebase Hosting. See [../MAXFITNESS-LAUNCH.md](../MAXFITNESS-LAUNCH.md) for end-to-end steps.
+
+## Architecture
+
+```
+src/
+├── components/    # Nav, Dashboard, Planner, Coach, History, Phases, Supplements, Calories, RequestLog, Settings, Login, Insights
+├── lib/
+│   ├── api.ts      # Calls the backend at /api/*
+│   ├── firebase.ts # Firebase Auth wrapper (no-op when not configured)
+│   └── planner.ts  # Algorithmic workout generator (fallback when AI is offline)
+├── data/exercises.ts # Exercise library used by the algorithmic fallback
+├── hooks/useAuth.ts
+├── storage.ts     # localStorage helpers + useLocalStorage hook
+├── types.ts
+├── App.tsx
+├── App.css
+├── index.css
+└── main.tsx
+```
+
+## Notable features
+
+- **Per-exercise RPE rating** in History — saved with the workout so the AI can adapt future sessions
+- **AI insights card** on Dashboard — Gemini analyzes the last 7-14 days
+- **Live Coach chat** — streaming responses from Gemini, user data as context
+- **Usage tracking** — token + cost per request, lifetime stats in Settings
