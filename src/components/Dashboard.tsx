@@ -1,0 +1,201 @@
+import { motion } from 'framer-motion'
+import type { CalorieEntry, Phase, Supplement, Workout } from '../types'
+import { daysBetween, formatDate, todayISO } from '../storage'
+import { Button, Card, Pill, StatCard, itemVariants } from './ui'
+import type { Tab } from './Nav'
+import { Insights } from './Insights'
+
+interface Props {
+  profile: { name: string; goal: string }
+  phases: Phase[]
+  supplements: Supplement[]
+  calories: CalorieEntry[]
+  workouts: Workout[]
+  aiAvailable: boolean
+  onJump: (t: Tab) => void
+  getIdToken?: () => Promise<string | null>
+}
+
+export function Dashboard({
+  profile,
+  phases,
+  supplements,
+  calories,
+  workouts,
+  aiAvailable,
+  onJump,
+  getIdToken,
+}: Props) {
+  const activePhase = phases.find((p) => !p.endDate)
+  const todayLog = calories.find((c) => c.date === todayISO())
+  const activeSupps = supplements.filter((s) => s.active)
+  const lastWorkout = workouts[0]
+  const target = activePhase?.targetCalories ?? 0
+  const intake = todayLog?.calories ?? 0
+  const intakePct = target > 0 ? Math.min(100, Math.round((intake / target) * 100)) : 0
+
+  return (
+    <>
+      <motion.div className="hero" variants={itemVariants}>
+        <div className="hero__copy">
+          <span className="hero__eyebrow">
+            <span className="hero__dot" /> Live workspace
+          </span>
+          <h1>
+            {greeting()}{profile.name ? `, ${profile.name}` : ''}.
+            <br />
+            <span className="hero__accent">Train with intent.</span>
+          </h1>
+          <p className="hero__lead">
+            MAXfitness plans your sessions, tracks your phases, supplements, and calories — and adapts to every workout you log.
+          </p>
+          <div className="hero__cta">
+            <Button onClick={() => onJump('plan')}>Generate today's workout</Button>
+            <Button variant="ghost" onClick={() => onJump('phases')}>
+              {activePhase ? 'Manage phase' : 'Start a phase'}
+            </Button>
+          </div>
+        </div>
+        <motion.div className="hero__panel" variants={itemVariants}>
+          <div className="hero__panel-row">
+            <span className="hero__panel-label">Phase</span>
+            {activePhase ? (
+              <Pill tone={activePhase.type === 'cutting' ? 'rose' : activePhase.type === 'bulking' ? 'lime' : 'cyan'}>
+                {activePhase.type}
+              </Pill>
+            ) : (
+              <Pill>none</Pill>
+            )}
+          </div>
+          <div className="hero__panel-row">
+            <span className="hero__panel-label">Day</span>
+            <span className="hero__panel-value">
+              {activePhase ? `${daysBetween(activePhase.startDate)}` : '—'}
+            </span>
+          </div>
+          <div className="hero__panel-row">
+            <span className="hero__panel-label">Target kcal</span>
+            <span className="hero__panel-value">
+              {target ? target.toLocaleString() : '—'}
+            </span>
+          </div>
+          <div className="hero__panel-row">
+            <span className="hero__panel-label">Today</span>
+            <span className="hero__panel-value">
+              {intake ? `${intake.toLocaleString()} kcal` : 'not logged'}
+            </span>
+          </div>
+          {target > 0 && (
+            <div className="hero__progress" aria-label={`${intakePct}% of daily target`}>
+              <motion.span
+                className="hero__progress-fill"
+                initial={{ width: 0 }}
+                animate={{ width: `${intakePct}%` }}
+                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+              />
+            </div>
+          )}
+        </motion.div>
+      </motion.div>
+
+      {aiAvailable && (
+        <Insights
+          phases={phases}
+          supplements={supplements}
+          workouts={workouts}
+          calories={calories}
+          getIdToken={getIdToken}
+        />
+      )}
+
+      <motion.div className="grid grid--stats" variants={itemVariants}>
+        <StatCard label="Workouts logged" value={workouts.length} hint="all-time" accent="accent" />
+        <StatCard
+          label="This week"
+          value={workouts.filter((w) => daysBetween(w.date) <= 6).length}
+          hint="last 7 days"
+          accent="lime"
+        />
+        <StatCard
+          label="Active supplements"
+          value={activeSupps.length}
+          hint={activeSupps.slice(0, 3).map((s) => s.name).join(' • ') || '—'}
+          accent="cyan"
+        />
+        <StatCard
+          label="Phases tracked"
+          value={phases.length}
+          hint={activePhase ? `current: ${activePhase.type}` : 'none active'}
+          accent="amber"
+        />
+      </motion.div>
+
+      <motion.div className="grid grid--two" variants={itemVariants}>
+        <Card className="card--feature">
+          <div className="card__header">
+            <h3>Last workout</h3>
+            {lastWorkout ? <Pill tone="accent">{lastWorkout.split}</Pill> : null}
+          </div>
+          {lastWorkout ? (
+            <>
+              <p className="card__lede">
+                <strong>{lastWorkout.name}</strong> · {formatDate(lastWorkout.date)}
+              </p>
+              <ul className="card__list">
+                {lastWorkout.exercises.slice(0, 5).map((ex, i) => (
+                  <li key={i}>
+                    <span>{ex.name}{ex.rpe ? ` · ${ex.rpe} RPE` : ''}</span>
+                    <span className="muted">{ex.sets} × {ex.reps}</span>
+                  </li>
+                ))}
+                {lastWorkout.exercises.length > 5 && (
+                  <li className="muted">+ {lastWorkout.exercises.length - 5} more</li>
+                )}
+              </ul>
+              <div className="card__footer">
+                <Button variant="ghost" onClick={() => onJump('history')}>View all workouts</Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="card__lede">No workouts yet — generate your first below.</p>
+              <div className="card__footer">
+                <Button onClick={() => onJump('plan')}>Generate now</Button>
+              </div>
+            </>
+          )}
+        </Card>
+
+        <Card className="card--feature">
+          <div className="card__header">
+            <h3>Active supplements</h3>
+            <Pill>{activeSupps.length}</Pill>
+          </div>
+          {activeSupps.length > 0 ? (
+            <ul className="card__list">
+              {activeSupps.slice(0, 6).map((s) => (
+                <li key={s.id}>
+                  <span>{s.name}</span>
+                  <span className="muted">{s.dosage} · {s.frequency}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="card__lede">Track creatine, protein, vitamins, anything you take regularly.</p>
+          )}
+          <div className="card__footer">
+            <Button variant="ghost" onClick={() => onJump('supplements')}>Manage</Button>
+          </div>
+        </Card>
+      </motion.div>
+    </>
+  )
+}
+
+function greeting() {
+  const h = new Date().getHours()
+  if (h < 5) return 'Late night'
+  if (h < 12) return 'Good morning'
+  if (h < 17) return 'Good afternoon'
+  return 'Good evening'
+}
