@@ -22,6 +22,22 @@ export interface Supplement {
   notes?: string
 }
 
+export interface Meal {
+  id: string
+  date: string
+  ts: string
+  name: string
+  description?: string
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+  confidence?: 'low' | 'medium' | 'high'
+  servingNote?: string
+  source: 'photo' | 'manual'
+  thumbnailDataUrl?: string
+}
+
 export interface CalorieEntry {
   id: string
   date: string
@@ -30,6 +46,7 @@ export interface CalorieEntry {
   carbs: number
   fat: number
   notes?: string
+  meals?: Meal[]
 }
 
 export interface WorkoutExercise {

@@ -1,17 +1,26 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import type { CalorieEntry, Phase } from '../types'
+import { AnimatePresence, motion } from 'framer-motion'
+import type { CalorieEntry, Meal, Phase } from '../types'
 import { formatDate, todayISO, uid } from '../storage'
-import { Button, Card, EmptyState, Field, SectionHeader, StatCard, itemVariants } from './ui'
+import { Button, Card, EmptyState, Field, Pill, SectionHeader, StatCard, itemVariants } from './ui'
 
 interface Props {
   entries: CalorieEntry[]
   activePhase: Phase | undefined
   onUpsert: (e: CalorieEntry) => void
   onDelete: (id: string) => void
+  onDeleteMeal: (entryId: string, mealId: string) => void
+  onOpenSnap: () => void
 }
 
-export function Calories({ entries, activePhase, onUpsert, onDelete }: Props) {
+export function Calories({
+  entries,
+  activePhase,
+  onUpsert,
+  onDelete,
+  onDeleteMeal,
+  onOpenSnap,
+}: Props) {
   const [date, setDate] = useState(todayISO())
   const [calories, setCalories] = useState<number>(0)
   const [protein, setProtein] = useState<number>(0)
@@ -21,6 +30,8 @@ export function Calories({ entries, activePhase, onUpsert, onDelete }: Props) {
 
   const sorted = [...entries].sort((a, b) => (a.date < b.date ? 1 : -1))
   const last7 = sorted.slice(0, 7)
+  const today = sorted.find((e) => e.date === todayISO())
+  const todayMeals: Meal[] = today?.meals?.slice().sort((a, b) => (a.ts < b.ts ? 1 : -1)) ?? []
   const avg7 = last7.length > 0 ? Math.round(last7.reduce((s, e) => s + e.calories, 0) / last7.length) : 0
   const target = activePhase?.targetCalories ?? 0
 
@@ -35,6 +46,7 @@ export function Calories({ entries, activePhase, onUpsert, onDelete }: Props) {
       carbs,
       fat,
       notes: notes.trim() || undefined,
+      meals: existing?.meals,
     })
     setNotes('')
   }
@@ -43,7 +55,12 @@ export function Calories({ entries, activePhase, onUpsert, onDelete }: Props) {
     <>
       <SectionHeader
         title="Calorie & macro log"
-        subtitle="One entry per day. Re-saving the same date overwrites the previous entry."
+        subtitle="One entry per day. Snap a meal to add to today, or log totals manually."
+        actions={
+          <Button onClick={onOpenSnap}>
+            <span aria-hidden="true">📷</span> Snap a meal
+          </Button>
+        }
       />
 
       <motion.div className="grid grid--stats" variants={itemVariants}>
@@ -63,10 +80,62 @@ export function Calories({ entries, activePhase, onUpsert, onDelete }: Props) {
         <StatCard label="Total entries" value={entries.length} hint="all-time" accent="amber" />
       </motion.div>
 
+      {todayMeals.length > 0 && today && (
+        <motion.div variants={itemVariants}>
+          <Card>
+            <div className="card__header">
+              <h3>Today's meals</h3>
+              <Pill tone="lime">{todayMeals.length}</Pill>
+            </div>
+            <ul className="meal-list">
+              <AnimatePresence initial={false}>
+                {todayMeals.map((m) => (
+                  <motion.li
+                    key={m.id}
+                    className="meal-item"
+                    layout
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                  >
+                    {m.thumbnailDataUrl ? (
+                      <img src={m.thumbnailDataUrl} alt="" className="meal-item__thumb" />
+                    ) : (
+                      <div className="meal-item__thumb meal-item__thumb--placeholder" aria-hidden="true">🍽</div>
+                    )}
+                    <div className="meal-item__body">
+                      <strong>{m.name}</strong>
+                      <span className="muted">
+                        {m.calories} kcal · P {m.protein}g · C {m.carbs}g · F {m.fat}g
+                      </span>
+                      {m.servingNote && <span className="muted">{m.servingNote}</span>}
+                    </div>
+                    <div className="meal-item__meta">
+                      {m.confidence && (
+                        <Pill tone={m.confidence === 'high' ? 'lime' : m.confidence === 'medium' ? 'amber' : 'rose'}>
+                          {m.confidence}
+                        </Pill>
+                      )}
+                      <button
+                        type="button"
+                        className="link-btn link-btn--danger"
+                        onClick={() => onDeleteMeal(today.id, m.id)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </ul>
+          </Card>
+        </motion.div>
+      )}
+
       <motion.div className="grid grid--two" variants={itemVariants}>
         <Card>
           <div className="card__header">
-            <h3>Log a day</h3>
+            <h3>Log a day manually</h3>
           </div>
           <Field label="Date">
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -100,7 +169,7 @@ export function Calories({ entries, activePhase, onUpsert, onDelete }: Props) {
             <h3>Last 7 days</h3>
           </div>
           {last7.length === 0 ? (
-            <p className="card__lede">No entries yet. Log today's meals to start a streak.</p>
+            <p className="card__lede">No entries yet. Snap a meal or log today's totals to start a streak.</p>
           ) : (
             <ul className="cal-list">
               {last7.map((e) => {
@@ -145,7 +214,12 @@ export function Calories({ entries, activePhase, onUpsert, onDelete }: Props) {
           </div>
           {sorted.map((e) => (
             <motion.div key={e.id} className="cal-table__row" variants={itemVariants}>
-              <span>{formatDate(e.date)}</span>
+              <span>
+                {formatDate(e.date)}
+                {e.meals && e.meals.length > 0 && (
+                  <span className="muted"> · {e.meals.length} meal{e.meals.length === 1 ? '' : 's'}</span>
+                )}
+              </span>
               <span>{e.calories.toLocaleString()}</span>
               <span>{e.protein}g</span>
               <span>{e.carbs}g</span>

@@ -21,17 +21,20 @@ import { RequestLog } from './components/RequestLog'
 import { Coach, type CoachMessage } from './components/Coach'
 import { Settings, type UsageStats } from './components/Settings'
 import { Login } from './components/Login'
+import { SnapMeal } from './components/SnapMeal'
 import { sectionVariants } from './components/ui'
 import { useAuth } from './hooks/useAuth'
 import { firebaseEnabled, getIdToken } from './lib/firebase'
 import { checkBackend, type UsageInfo } from './lib/api'
+import { uid } from './storage'
+import type { Meal } from './types'
 
 const EMPTY_USAGE: UsageStats = {
   totalRequests: 0,
   totalInputTokens: 0,
   totalOutputTokens: 0,
   totalCostUsd: 0,
-  byKind: { workout: 0, coach: 0, insights: 0 },
+  byKind: { workout: 0, coach: 0, insights: 0, meal: 0 },
 }
 
 function App() {
@@ -48,6 +51,7 @@ function App() {
   const [backendStatus, setBackendStatus] = useState<{ ok: boolean; geminiConfigured: boolean }>(
     { ok: false, geminiConfigured: false },
   )
+  const [snapOpen, setSnapOpen] = useState(false)
 
   // Ping backend on mount and when auth state changes (so a fresh sign-in re-checks).
   useEffect(() => {
@@ -64,7 +68,7 @@ function App() {
     }
   }, [auth.user?.uid])
 
-  function recordUsage(kind: 'workout' | 'coach' | 'insights', u: UsageInfo) {
+  function recordUsage(kind: 'workout' | 'coach' | 'insights' | 'meal', u: UsageInfo) {
     setUsage({
       totalRequests: usage.totalRequests + 1,
       totalInputTokens: usage.totalInputTokens + u.inputTokens,
@@ -86,6 +90,60 @@ function App() {
     setLogs([])
     setCoachMessages([])
     setUsage(EMPTY_USAGE)
+  }
+
+  function addMeal(meal: Meal) {
+    const idx = calories.findIndex((c) => c.date === meal.date)
+    if (idx >= 0) {
+      const existing = calories[idx]
+      const updated = {
+        ...existing,
+        calories: existing.calories + meal.calories,
+        protein: existing.protein + meal.protein,
+        carbs: existing.carbs + meal.carbs,
+        fat: existing.fat + meal.fat,
+        meals: [...(existing.meals ?? []), meal],
+      }
+      const next = [...calories]
+      next[idx] = updated
+      setCalories(next)
+    } else {
+      const fresh = {
+        id: uid(),
+        date: meal.date,
+        calories: meal.calories,
+        protein: meal.protein,
+        carbs: meal.carbs,
+        fat: meal.fat,
+        meals: [meal],
+      }
+      setCalories([fresh, ...calories])
+    }
+  }
+
+  function deleteMeal(entryId: string, mealId: string) {
+    const idx = calories.findIndex((c) => c.id === entryId)
+    if (idx < 0) return
+    const entry = calories[idx]
+    const meal = entry.meals?.find((m) => m.id === mealId)
+    if (!meal) return
+    const remainingMeals = (entry.meals ?? []).filter((m) => m.id !== mealId)
+    const updated = {
+      ...entry,
+      calories: Math.max(0, entry.calories - meal.calories),
+      protein: Math.max(0, entry.protein - meal.protein),
+      carbs: Math.max(0, entry.carbs - meal.carbs),
+      fat: Math.max(0, entry.fat - meal.fat),
+      meals: remainingMeals,
+    }
+    // If both totals and meals are now empty, drop the entry
+    const next = [...calories]
+    if (updated.calories === 0 && remainingMeals.length === 0 && !updated.notes) {
+      next.splice(idx, 1)
+    } else {
+      next[idx] = updated
+    }
+    setCalories(next)
   }
 
   const activePhase = phases.find((p) => !p.endDate)
@@ -136,6 +194,7 @@ function App() {
                   workouts={sortedWorkouts}
                   aiAvailable={aiAvailable}
                   onJump={setTab}
+                  onOpenSnap={() => setSnapOpen(true)}
                   getIdToken={tokenGetter}
                 />
               )}
@@ -212,9 +271,20 @@ function App() {
                     }
                   }}
                   onDelete={(id) => setCalories(calories.filter((c) => c.id !== id))}
+                  onDeleteMeal={deleteMeal}
+                  onOpenSnap={() => setSnapOpen(true)}
                 />
               )}
-              {tab === 'logs' && <RequestLog logs={logs} onClear={() => setLogs([])} />}
+              {tab === 'logs' && (
+                <RequestLog
+                  logs={logs}
+                  onUpdate={(updated) =>
+                    setLogs(logs.map((l) => (l.id === updated.id ? updated : l)))
+                  }
+                  onDelete={(id) => setLogs(logs.filter((l) => l.id !== id))}
+                  onClear={() => setLogs([])}
+                />
+              )}
               {tab === 'settings' && (
                 <Settings
                   user={auth.user}
@@ -230,6 +300,13 @@ function App() {
           </AnimatePresence>
         </div>
       </main>
+      <SnapMeal
+        open={snapOpen}
+        onClose={() => setSnapOpen(false)}
+        onAdd={addMeal}
+        recordUsage={recordUsage}
+        getIdToken={tokenGetter}
+      />
       <footer className="footer">
         <span>
           MAXfitness ·{' '}

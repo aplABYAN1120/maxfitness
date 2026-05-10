@@ -13,6 +13,7 @@ interface Props {
   workouts: Workout[]
   aiAvailable: boolean
   onJump: (t: Tab) => void
+  onOpenSnap: () => void
   getIdToken?: () => Promise<string | null>
 }
 
@@ -24,6 +25,7 @@ export function Dashboard({
   workouts,
   aiAvailable,
   onJump,
+  onOpenSnap,
   getIdToken,
 }: Props) {
   const activePhase = phases.find((p) => !p.endDate)
@@ -51,6 +53,9 @@ export function Dashboard({
           </p>
           <div className="hero__cta">
             <Button onClick={() => onJump('plan')}>Generate today's workout</Button>
+            <Button variant="ghost" onClick={onOpenSnap}>
+              <span aria-hidden="true">📷</span> Snap a meal
+            </Button>
             <Button variant="ghost" onClick={() => onJump('phases')}>
               {activePhase ? 'Manage phase' : 'Start a phase'}
             </Button>

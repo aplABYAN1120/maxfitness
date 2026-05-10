@@ -21,7 +21,7 @@ interface Props {
   workouts: Workout[]
   calories: CalorieEntry[]
   onJump: (t: Tab) => void
-  recordUsage: (kind: 'workout' | 'coach' | 'insights', usage: UsageInfo) => void
+  recordUsage: (kind: 'workout' | 'coach' | 'insights' | 'meal', usage: UsageInfo) => void
   getIdToken?: () => Promise<string | null>
 }
 

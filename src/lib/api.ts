@@ -14,6 +14,18 @@ export interface InsightsResponse {
   nextAction: string
 }
 
+export interface MealAnalysis {
+  name: string
+  description: string
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+  confidence: 'low' | 'medium' | 'high'
+  servingNote: string
+  warnings: string[]
+}
+
 export interface BackendUserContext {
   phase?: {
     type: 'cutting' | 'bulking' | 'maintenance'
@@ -118,6 +130,24 @@ export async function generateAIWorkout(
     usage: UsageInfo
   }
   return { ...data.workout, usage: data.usage }
+}
+
+export async function analyzeMeal(
+  imageBase64: string,
+  mimeType: string,
+  note: string | undefined,
+  getIdToken?: () => Promise<string | null>,
+): Promise<{ meal: MealAnalysis; usage: UsageInfo }> {
+  const r = await fetch(`${API_BASE}/api/snap-meal`, {
+    method: 'POST',
+    headers: await authHeader(getIdToken),
+    body: JSON.stringify({ imageBase64, mimeType, note }),
+  })
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: r.statusText }))
+    throw new Error((err as { error?: string }).error || `Meal analysis failed (${r.status})`)
+  }
+  return (await r.json()) as { meal: MealAnalysis; usage: UsageInfo }
 }
 
 export async function fetchInsights(

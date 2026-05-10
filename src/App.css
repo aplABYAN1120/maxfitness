@@ -1052,6 +1052,362 @@
   }
 }
 
+/* ---------- Log entry edit mode ---------- */
+
+.log.is-editing {
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 1px var(--accent-line);
+}
+
+.log__output-note {
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.log__entry-actions {
+  display: flex;
+  gap: 8px;
+  border-top: 1px dashed var(--border);
+  padding: 14px 18px !important;
+  justify-content: flex-end;
+}
+
+.log__edit {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px !important;
+}
+
+.log__edit-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.log__edit-h4 {
+  font-family: var(--display);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--text-mute);
+  margin: 0;
+  font-weight: 700;
+}
+
+.log__edit-exercises {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.log__edit-exercise {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.log__edit-exercise-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.log__edit-name {
+  flex: 1;
+}
+
+.log__edit-exercise-grid {
+  display: grid;
+  grid-template-columns: 80px 1fr 1fr;
+  gap: 8px;
+}
+
+.log__edit-add {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px dashed var(--border);
+  color: var(--text-dim);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.log__edit-add:hover {
+  border-color: var(--accent-line);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.log__edit-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  border-top: 1px dashed var(--border);
+  padding-top: 14px;
+}
+
+@media (max-width: 600px) {
+  .log__edit-exercise-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .log__edit-exercise-grid .field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Modal overlay (used by SnapMeal) ---------- */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 8, 10, 0.7);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 100;
+  overflow-y: auto;
+}
+
+.snap {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 540px;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--shadow-2);
+}
+
+.snap__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+  gap: 16px;
+}
+
+.snap__header h2 {
+  font-size: 20px;
+  margin: 0 0 2px;
+}
+
+.snap__header span.muted {
+  font-size: 13px;
+}
+
+.snap__close {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background 0.15s, color 0.15s;
+}
+
+.snap__close:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+.snap__body {
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.snap__pick {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.snap__preview,
+.snap__review {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.snap__image {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+}
+
+.snap__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.snap__image--small {
+  width: 96px;
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+}
+
+.snap__review-top {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.snap__review-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.snap__confidence {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.snap__warnings {
+  background: rgba(255, 200, 87, 0.06);
+  border: 1px solid rgba(255, 200, 87, 0.25);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.snap__warnings ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.snap__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.snap__error {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+@media (max-width: 600px) {
+  .snap__review-top {
+    flex-direction: column;
+  }
+  .snap__image--small {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+}
+
+/* ---------- Meal list (Calories tab + dashboard) ---------- */
+
+.meal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meal-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.meal-item__thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--bg-2);
+}
+
+.meal-item__thumb--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: var(--text-mute);
+  border: 1px solid var(--border);
+}
+
+.meal-item__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meal-item__body strong {
+  font-size: 14.5px;
+  text-transform: capitalize;
+}
+
+.meal-item__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .meal-item {
+    flex-wrap: wrap;
+  }
+  .meal-item__meta {
+    flex-direction: row;
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 /* ---------- Settings (nav button + toggle + banner) ---------- */
 
 .nav__settings {

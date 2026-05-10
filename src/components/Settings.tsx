@@ -9,7 +9,7 @@ export interface UsageStats {
   totalInputTokens: number
   totalOutputTokens: number
   totalCostUsd: number
-  byKind: { workout: number; coach: number; insights: number }
+  byKind: { workout: number; coach: number; insights: number; meal: number }
   lastRequestAt?: string
 }
 
@@ -141,6 +141,7 @@ export function Settings({
             <Pill tone="accent">workouts {usage.byKind.workout}</Pill>
             <Pill tone="cyan">coach {usage.byKind.coach}</Pill>
             <Pill tone="amber">insights {usage.byKind.insights}</Pill>
+            <Pill tone="lime">meals {usage.byKind.meal}</Pill>
           </div>
           {usage.lastRequestAt && (
             <p className="muted">Last request {new Date(usage.lastRequestAt).toLocaleString()}.</p>

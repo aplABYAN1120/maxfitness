@@ -24,7 +24,7 @@ interface Props {
   calories: CalorieEntry[]
   onSaveWorkout: (w: Workout) => void
   onLog: (l: PlannerLog) => void
-  recordUsage: (kind: 'workout' | 'coach' | 'insights', usage: UsageInfo) => void
+  recordUsage: (kind: 'workout' | 'coach' | 'insights' | 'meal', usage: UsageInfo) => void
   getIdToken?: () => Promise<string | null>
 }
 
