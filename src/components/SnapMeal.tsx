@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Meal } from '../types'
-import { analyzeMeal, type MealAnalysis, type UsageInfo } from '../lib/api'
+import { analyzeMeal, parseMealText, type MealAnalysis, type UsageInfo } from '../lib/api'
 import { processMealImage, type ProcessedImage } from '../lib/image'
 import { todayISO, uid } from '../storage'
 import { Button, Field, Pill } from './ui'
@@ -14,6 +14,7 @@ interface Props {
   getIdToken?: () => Promise<string | null>
 }
 
+type Mode = 'photo' | 'text'
 type Step = 'pick' | 'preview' | 'analyzing' | 'review' | 'error'
 
 interface DraftMeal {
@@ -43,19 +44,22 @@ function fromAnalysis(a: MealAnalysis): DraftMeal {
 }
 
 export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Props) {
+  const [mode, setMode] = useState<Mode>('photo')
   const [step, setStep] = useState<Step>('pick')
   const [error, setError] = useState<string | null>(null)
   const [processed, setProcessed] = useState<ProcessedImage | null>(null)
+  const [textInput, setTextInput] = useState('')
   const [note, setNote] = useState('')
   const [draft, setDraft] = useState<DraftMeal | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!open) {
-      // Reset state when modal closes
+      setMode('photo')
       setStep('pick')
       setError(null)
       setProcessed(null)
+      setTextInput('')
       setNote('')
       setDraft(null)
     }
@@ -74,7 +78,7 @@ export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Prop
     }
   }
 
-  async function handleAnalyze() {
+  async function handleAnalyzePhoto() {
     if (!processed) return
     setStep('analyzing')
     setError(null)
@@ -89,8 +93,24 @@ export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Prop
     }
   }
 
+  async function handleAnalyzeText() {
+    const text = textInput.trim()
+    if (!text) return
+    setStep('analyzing')
+    setError(null)
+    try {
+      const result = await parseMealText(text, getIdToken)
+      setDraft(fromAnalysis(result.meal))
+      recordUsage('meal', result.usage)
+      setStep('review')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Parse failed.')
+      setStep('error')
+    }
+  }
+
   function handleConfirm() {
-    if (!draft || !processed) return
+    if (!draft) return
     const now = new Date().toISOString()
     const meal: Meal = {
       id: uid(),
@@ -104,8 +124,8 @@ export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Prop
       fat: Math.max(0, Math.round(draft.fat)),
       confidence: draft.confidence,
       servingNote: draft.servingNote || undefined,
-      source: 'photo',
-      thumbnailDataUrl: processed.thumbnailDataUrl,
+      source: mode === 'photo' ? 'photo' : 'manual',
+      thumbnailDataUrl: processed?.thumbnailDataUrl,
     }
     onAdd(meal)
     onClose()
@@ -134,16 +154,35 @@ export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Prop
           >
             <header className="snap__header">
               <div>
-                <h2 id="snap-title">Snap a meal</h2>
-                <span className="muted">Gemini will estimate calories and macros from a photo.</span>
+                <h2 id="snap-title">Log a meal</h2>
+                <span className="muted">Photo or quick text — Gemini estimates calories and macros.</span>
               </div>
               <button type="button" className="snap__close" onClick={onClose} aria-label="Close">
                 ×
               </button>
             </header>
 
+            {step === 'pick' && (
+              <div className="snap__tabs">
+                <button
+                  type="button"
+                  className={`snap__tab ${mode === 'photo' ? 'is-active' : ''}`}
+                  onClick={() => setMode('photo')}
+                >
+                  📷 Photo
+                </button>
+                <button
+                  type="button"
+                  className={`snap__tab ${mode === 'text' ? 'is-active' : ''}`}
+                  onClick={() => setMode('text')}
+                >
+                  ✍️ Text
+                </button>
+              </div>
+            )}
+
             <div className="snap__body">
-              {step === 'pick' && (
+              {step === 'pick' && mode === 'photo' && (
                 <div className="snap__pick">
                   <p className="muted">
                     Take or upload a photo of your meal. We'll get a confidence-rated estimate you can edit before saving.
@@ -162,6 +201,25 @@ export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Prop
                 </div>
               )}
 
+              {step === 'pick' && mode === 'text' && (
+                <div className="snap__text-mode">
+                  <Field label="Describe your meal" hint="Be specific about portions if you can. Brand names and weights help.">
+                    <textarea
+                      value={textInput}
+                      onChange={(e) => setTextInput(e.target.value)}
+                      placeholder="e.g. chipotle bowl with double chicken, brown rice, black beans, salsa"
+                      rows={4}
+                      autoFocus
+                    />
+                  </Field>
+                  <div className="snap__actions">
+                    <Button onClick={handleAnalyzeText} disabled={!textInput.trim()}>
+                      Analyze
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {(step === 'preview' || step === 'analyzing') && processed && (
                 <div className="snap__preview">
                   <div className="snap__image">
@@ -176,7 +234,7 @@ export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Prop
                     />
                   </Field>
                   <div className="snap__actions">
-                    <Button onClick={handleAnalyze} disabled={step === 'analyzing'}>
+                    <Button onClick={handleAnalyzePhoto} disabled={step === 'analyzing'}>
                       {step === 'analyzing' ? 'Gemini is analyzing…' : 'Analyze'}
                     </Button>
                     <Button variant="ghost" onClick={() => { setStep('pick'); setProcessed(null) }}>
@@ -186,12 +244,20 @@ export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Prop
                 </div>
               )}
 
-              {step === 'review' && draft && processed && (
+              {step === 'analyzing' && mode === 'text' && (
+                <div className="snap__analyzing">
+                  <p className="muted">Gemini is parsing your meal…</p>
+                </div>
+              )}
+
+              {step === 'review' && draft && (
                 <div className="snap__review">
                   <div className="snap__review-top">
-                    <div className="snap__image snap__image--small">
-                      <img src={processed.thumbnailDataUrl} alt="Meal preview" />
-                    </div>
+                    {processed && (
+                      <div className="snap__image snap__image--small">
+                        <img src={processed.thumbnailDataUrl} alt="Meal preview" />
+                      </div>
+                    )}
                     <div className="snap__review-meta">
                       <Field label="Name">
                         <input
@@ -260,7 +326,7 @@ export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Prop
 
                   <div className="snap__actions">
                     <Button onClick={handleConfirm}>Add to today</Button>
-                    <Button variant="ghost" onClick={() => { setStep('preview'); setDraft(null) }}>
+                    <Button variant="ghost" onClick={() => { setStep('pick'); setDraft(null) }}>
                       Re-analyze
                     </Button>
                   </div>

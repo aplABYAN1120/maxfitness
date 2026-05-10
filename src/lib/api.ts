@@ -132,6 +132,51 @@ export async function generateAIWorkout(
   return { ...data.workout, usage: data.usage }
 }
 
+export async function parseMealText(
+  text: string,
+  getIdToken?: () => Promise<string | null>,
+): Promise<{ meal: MealAnalysis; usage: UsageInfo }> {
+  const r = await fetch(`${API_BASE}/api/parse-meal`, {
+    method: 'POST',
+    headers: await authHeader(getIdToken),
+    body: JSON.stringify({ text }),
+  })
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: r.statusText }))
+    throw new Error((err as { error?: string }).error || `Meal parse failed (${r.status})`)
+  }
+  return (await r.json()) as { meal: MealAnalysis; usage: UsageInfo }
+}
+
+export async function improveWorkout(
+  input: PlannerInput,
+  current: { name: string; duration: number; notes?: string; exercises: Workout['exercises'] },
+  guidance: string,
+  context: BackendUserContext,
+  getIdToken?: () => Promise<string | null>,
+): Promise<{
+  name: string
+  duration: number
+  notes: string
+  exercises: Workout['exercises']
+  usage: UsageInfo
+}> {
+  const r = await fetch(`${API_BASE}/api/improve-workout`, {
+    method: 'POST',
+    headers: await authHeader(getIdToken),
+    body: JSON.stringify({ input, current, guidance, context }),
+  })
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: r.statusText }))
+    throw new Error((err as { error?: string }).error || `Improve failed (${r.status})`)
+  }
+  const data = (await r.json()) as {
+    workout: { name: string; duration: number; notes: string; exercises: Workout['exercises'] }
+    usage: UsageInfo
+  }
+  return { ...data.workout, usage: data.usage }
+}
+
 export async function analyzeMeal(
   imageBase64: string,
   mimeType: string,

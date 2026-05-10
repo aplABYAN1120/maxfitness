@@ -86,4 +86,15 @@ export interface PlannerLog {
 export interface Profile {
   name: string
   goal: string
+  onboardedAt?: string
 }
+
+export interface BodyWeightEntry {
+  id: string
+  date: string
+  weightKg: number
+  weightLb?: number
+  notes?: string
+}
+
+export type WeightUnit = 'kg' | 'lb'

@@ -8,6 +8,7 @@ export type Tab =
   | 'phases'
   | 'supplements'
   | 'calories'
+  | 'body'
   | 'logs'
   | 'settings'
 
@@ -19,6 +20,7 @@ export const tabs: { id: Tab; label: string }[] = [
   { id: 'phases', label: 'Phases' },
   { id: 'supplements', label: 'Supplements' },
   { id: 'calories', label: 'Calories' },
+  { id: 'body', label: 'Body' },
   { id: 'logs', label: 'Logs' },
 ]
 

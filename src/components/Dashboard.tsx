@@ -114,23 +114,23 @@ export function Dashboard({
       )}
 
       <motion.div className="grid grid--stats" variants={itemVariants}>
+        <StatCard
+          label="Streak"
+          value={`${currentStreak({ workouts, calories })} ${currentStreak({ workouts, calories }) === 1 ? 'day' : 'days'}`}
+          hint="consecutive days with a workout or meal logged"
+          accent="lime"
+        />
         <StatCard label="Workouts logged" value={workouts.length} hint="all-time" accent="accent" />
         <StatCard
           label="This week"
           value={workouts.filter((w) => daysBetween(w.date) <= 6).length}
           hint="last 7 days"
-          accent="lime"
+          accent="cyan"
         />
         <StatCard
           label="Active supplements"
           value={activeSupps.length}
           hint={activeSupps.slice(0, 3).map((s) => s.name).join(' • ') || '—'}
-          accent="cyan"
-        />
-        <StatCard
-          label="Phases tracked"
-          value={phases.length}
-          hint={activePhase ? `current: ${activePhase.type}` : 'none active'}
           accent="amber"
         />
       </motion.div>
@@ -203,4 +203,42 @@ function greeting() {
   if (h < 12) return 'Good morning'
   if (h < 17) return 'Good afternoon'
   return 'Good evening'
+}
+
+function currentStreak({
+  workouts,
+  calories,
+}: {
+  workouts: { date: string }[]
+  calories: { date: string }[]
+}): number {
+  const dates = new Set<string>()
+  for (const w of workouts) dates.add(w.date)
+  for (const c of calories) dates.add(c.date)
+  if (dates.size === 0) return 0
+
+  // Count consecutive days back from today (or yesterday if today is empty,
+  // so a missed today doesn't kill yesterday's streak immediately)
+  const today = new Date()
+  let cursor = new Date(today)
+  let streak = 0
+  let allowedSkipsRemaining = 1 // grace day for "haven't logged today yet"
+
+  while (true) {
+    const yyyy = cursor.getFullYear()
+    const mm = String(cursor.getMonth() + 1).padStart(2, '0')
+    const dd = String(cursor.getDate()).padStart(2, '0')
+    const key = `${yyyy}-${mm}-${dd}`
+    if (dates.has(key)) {
+      streak++
+      allowedSkipsRemaining = 0 // grace only applies on day 1
+    } else if (streak === 0 && allowedSkipsRemaining > 0) {
+      allowedSkipsRemaining--
+    } else {
+      break
+    }
+    cursor.setDate(cursor.getDate() - 1)
+    if (streak > 365) break // safety
+  }
+  return streak
 }

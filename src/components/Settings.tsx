@@ -21,6 +21,8 @@ interface Props {
   usage: UsageStats
   onResetUsage: () => void
   onClearAll: () => void
+  onExport: () => void
+  onImport: (file: File) => Promise<void>
 }
 
 export function Settings({
@@ -31,9 +33,13 @@ export function Settings({
   usage,
   onResetUsage,
   onClearAll,
+  onExport,
+  onImport,
 }: Props) {
   const [confirm, setConfirm] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [importError, setImportError] = useState<string | null>(null)
 
   return (
     <>
@@ -151,6 +157,47 @@ export function Settings({
               Reset counters
             </Button>
           </div>
+        </Card>
+      </motion.div>
+
+      <SectionHeader title="Data" subtitle="Export everything, or restore from a backup." />
+      <motion.div variants={itemVariants}>
+        <Card>
+          <div className="card__header">
+            <h3>Export & import</h3>
+          </div>
+          <p className="card__lede">
+            Download a JSON snapshot of all your local data — phases, workouts, supplements, calories, body weight, request log, and Coach chat. Restore it on any device.
+          </p>
+          <div className="card__footer">
+            <Button onClick={onExport}>Download backup</Button>
+            <label className="btn btn--ghost" style={{ cursor: importing ? 'not-allowed' : 'pointer', opacity: importing ? 0.5 : 1 }}>
+              {importing ? 'Importing…' : 'Restore from backup'}
+              <input
+                type="file"
+                accept="application/json,.json"
+                style={{ display: 'none' }}
+                disabled={importing}
+                onChange={async (e) => {
+                  const f = e.target.files?.[0]
+                  e.target.value = ''
+                  if (!f) return
+                  setImporting(true)
+                  setImportError(null)
+                  try {
+                    await onImport(f)
+                  } catch (err) {
+                    setImportError(err instanceof Error ? err.message : 'Import failed.')
+                  } finally {
+                    setImporting(false)
+                  }
+                }}
+              />
+            </label>
+          </div>
+          {importError && (
+            <span className="muted" style={{ color: 'var(--rose)' }}>{importError}</span>
+          )}
         </Card>
       </motion.div>
 

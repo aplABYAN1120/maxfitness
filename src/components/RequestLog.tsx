@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import type { PlannerLog, WorkoutExercise } from '../types'
+import type { CalorieEntry, Phase, PlannerLog, Supplement, Workout, WorkoutExercise } from '../types'
+import { buildUserContext, improveWorkout, type UsageInfo } from '../lib/api'
 import { Button, EmptyState, Pill, SectionHeader, itemVariants } from './ui'
 
 interface Props {
@@ -8,6 +9,13 @@ interface Props {
   onUpdate: (l: PlannerLog) => void
   onDelete: (id: string) => void
   onClear: () => void
+  aiAvailable: boolean
+  phases: Phase[]
+  supplements: Supplement[]
+  workouts: Workout[]
+  calories: CalorieEntry[]
+  recordUsage: (kind: 'workout' | 'coach' | 'insights' | 'meal', usage: UsageInfo) => void
+  getIdToken?: () => Promise<string | null>
 }
 
 function formatTimestamp(iso: string) {
@@ -19,11 +27,25 @@ function emptyExercise(): WorkoutExercise {
   return { name: '', sets: 3, reps: '8-12', rest: '90s', notes: '' }
 }
 
-export function RequestLog({ logs, onUpdate, onDelete, onClear }: Props) {
+export function RequestLog({
+  logs,
+  onUpdate,
+  onDelete,
+  onClear,
+  aiAvailable,
+  phases,
+  supplements,
+  workouts,
+  calories,
+  recordUsage,
+  getIdToken,
+}: Props) {
   const [openId, setOpenId] = useState<string | null>(logs[0]?.id ?? null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState<PlannerLog | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [improvingId, setImprovingId] = useState<string | null>(null)
+  const [improveError, setImproveError] = useState<string | null>(null)
 
   function startEdit(log: PlannerLog) {
     // Deep clone so edits don't mutate stored state
@@ -54,6 +76,42 @@ export function RequestLog({ logs, onUpdate, onDelete, onClear }: Props) {
   function patchDraft(patch: (d: PlannerLog) => PlannerLog) {
     if (!draft) return
     setDraft(patch(draft))
+  }
+
+  async function improveCurrent(guidance: string) {
+    if (!draft) return
+    setImprovingId(draft.id)
+    setImproveError(null)
+    try {
+      const ctx = buildUserContext({ phases, supplements, workouts, calories })
+      const result = await improveWorkout(
+        draft.input,
+        {
+          name: draft.output.name,
+          duration: draft.output.duration,
+          notes: draft.output.notes,
+          exercises: draft.output.exercises,
+        },
+        guidance,
+        ctx,
+        getIdToken,
+      )
+      recordUsage('workout', result.usage)
+      setDraft({
+        ...draft,
+        output: {
+          ...draft.output,
+          name: result.name,
+          duration: result.duration,
+          notes: result.notes,
+          exercises: result.exercises,
+        },
+      })
+    } catch (e) {
+      setImproveError(e instanceof Error ? e.message : 'Improve failed.')
+    } finally {
+      setImprovingId(null)
+    }
   }
 
   return (
@@ -283,9 +341,54 @@ export function RequestLog({ logs, onUpdate, onDelete, onClear }: Props) {
                             </div>
                           </div>
 
+                          {aiAvailable && (
+                            <div className="log__improve">
+                              <span className="muted">Improve with AI:</span>
+                              <div className="log__improve-buttons">
+                                <button
+                                  type="button"
+                                  className="chip chip--mini"
+                                  onClick={() => improveCurrent('Make this harder/heavier overall while keeping the same exercises.')}
+                                  disabled={improvingId === l.id}
+                                >
+                                  Harder
+                                </button>
+                                <button
+                                  type="button"
+                                  className="chip chip--mini"
+                                  onClick={() => improveCurrent('Reduce intensity and volume — I need a deload.')}
+                                  disabled={improvingId === l.id}
+                                >
+                                  Deload
+                                </button>
+                                <button
+                                  type="button"
+                                  className="chip chip--mini"
+                                  onClick={() => improveCurrent('Swap any exercises that overlap with my last 2 workouts. Keep the structure.')}
+                                  disabled={improvingId === l.id}
+                                >
+                                  Swap repeats
+                                </button>
+                                <button
+                                  type="button"
+                                  className="chip chip--mini"
+                                  onClick={() => improveCurrent('Apply RPE-based progression: increase load on low-RPE lifts, hold weight on high-RPE lifts.')}
+                                  disabled={improvingId === l.id}
+                                >
+                                  Progress from RPE
+                                </button>
+                              </div>
+                              {improvingId === l.id && (
+                                <span className="muted">Gemini is rewriting…</span>
+                              )}
+                              {improveError && (
+                                <span className="muted" style={{ color: 'var(--rose)' }}>{improveError}</span>
+                              )}
+                            </div>
+                          )}
                           <div className="log__edit-footer">
-                            <Button onClick={saveEdit}>Save changes</Button>
-                            <Button variant="ghost" onClick={cancelEdit}>Cancel</Button>
+                            <Button onClick={saveEdit} disabled={improvingId !== null}>Save changes</Button>
+                            <Button variant="ghost" onClick={cancelEdit} disabled={improvingId !== null}>Cancel</Button>
                           </div>
                         </div>
                       ) : (

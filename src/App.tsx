@@ -3,11 +3,14 @@ import { AnimatePresence, motion } from 'framer-motion'
 import './App.css'
 import { todayISO, useLocalStorage } from './storage'
 import type {
+  BodyWeightEntry,
   CalorieEntry,
+  Meal,
   Phase,
   PlannerLog,
   Profile,
   Supplement,
+  WeightUnit,
   Workout,
 } from './types'
 import { Nav, type Tab } from './components/Nav'
@@ -17,17 +20,19 @@ import { History } from './components/History'
 import { Phases } from './components/Phases'
 import { Supplements } from './components/Supplements'
 import { Calories } from './components/Calories'
+import { Body } from './components/Body'
 import { RequestLog } from './components/RequestLog'
 import { Coach, type CoachMessage } from './components/Coach'
 import { Settings, type UsageStats } from './components/Settings'
 import { Login } from './components/Login'
 import { SnapMeal } from './components/SnapMeal'
+import { Onboarding } from './components/Onboarding'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { sectionVariants } from './components/ui'
 import { useAuth } from './hooks/useAuth'
 import { firebaseEnabled, getIdToken } from './lib/firebase'
 import { checkBackend, type UsageInfo } from './lib/api'
 import { uid } from './storage'
-import type { Meal } from './types'
 
 const EMPTY_USAGE: UsageStats = {
   totalRequests: 0,
@@ -37,10 +42,24 @@ const EMPTY_USAGE: UsageStats = {
   byKind: { workout: 0, coach: 0, insights: 0, meal: 0 },
 }
 
+const EXPORT_VERSION = 1
+const EXPORT_KEYS = [
+  'profile',
+  'phases',
+  'supplements',
+  'calories',
+  'workouts',
+  'plannerLogs',
+  'coachMessages',
+  'usageStats',
+  'bodyWeights',
+  'weightUnit',
+] as const
+
 function App() {
   const auth = useAuth()
   const [tab, setTab] = useState<Tab>('dashboard')
-  const [profile] = useLocalStorage<Profile>('profile', { name: '', goal: '' })
+  const [profile, setProfile] = useLocalStorage<Profile>('profile', { name: '', goal: '' })
   const [phases, setPhases] = useLocalStorage<Phase[]>('phases', [])
   const [supplements, setSupplements] = useLocalStorage<Supplement[]>('supplements', [])
   const [calories, setCalories] = useLocalStorage<CalorieEntry[]>('calories', [])
@@ -48,12 +67,13 @@ function App() {
   const [logs, setLogs] = useLocalStorage<PlannerLog[]>('plannerLogs', [])
   const [coachMessages, setCoachMessages] = useLocalStorage<CoachMessage[]>('coachMessages', [])
   const [usage, setUsage] = useLocalStorage<UsageStats>('usageStats', EMPTY_USAGE)
+  const [bodyWeights, setBodyWeights] = useLocalStorage<BodyWeightEntry[]>('bodyWeights', [])
+  const [weightUnit, setWeightUnit] = useLocalStorage<WeightUnit>('weightUnit', 'lb')
   const [backendStatus, setBackendStatus] = useState<{ ok: boolean; geminiConfigured: boolean }>(
     { ok: false, geminiConfigured: false },
   )
   const [snapOpen, setSnapOpen] = useState(false)
 
-  // Ping backend on mount and when auth state changes (so a fresh sign-in re-checks).
   useEffect(() => {
     let cancelled = false
     const tick = async () => {
@@ -83,6 +103,8 @@ function App() {
   }
 
   function clearAllData() {
+    setProfile({ name: profile.name, goal: profile.goal }) // keep onboarding state but reset other data? Actually wipe onboarding too:
+    setProfile({ name: '', goal: '' })
     setPhases([])
     setSupplements([])
     setCalories([])
@@ -90,6 +112,7 @@ function App() {
     setLogs([])
     setCoachMessages([])
     setUsage(EMPTY_USAGE)
+    setBodyWeights([])
   }
 
   function addMeal(meal: Meal) {
@@ -136,7 +159,6 @@ function App() {
       fat: Math.max(0, entry.fat - meal.fat),
       meals: remainingMeals,
     }
-    // If both totals and meals are now empty, drop the entry
     const next = [...calories]
     if (updated.calories === 0 && remainingMeals.length === 0 && !updated.notes) {
       next.splice(idx, 1)
@@ -146,12 +168,49 @@ function App() {
     setCalories(next)
   }
 
+  function exportAll() {
+    const blob: Record<string, unknown> = { version: EXPORT_VERSION, exportedAt: new Date().toISOString() }
+    for (const k of EXPORT_KEYS) {
+      try {
+        const raw = localStorage.getItem(`maxfit:${k}`)
+        if (raw !== null) blob[k] = JSON.parse(raw)
+      } catch {
+        // skip
+      }
+    }
+    const filename = `maxfitness-backup-${todayISO()}.json`
+    const url = URL.createObjectURL(new Blob([JSON.stringify(blob, null, 2)], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  async function importAll(file: File) {
+    const text = await file.text()
+    const parsed = JSON.parse(text) as Record<string, unknown>
+    if (typeof parsed.version !== 'number') {
+      throw new Error('File is not a MAXfitness backup.')
+    }
+    if (!window.confirm('This will overwrite your current data. Continue?')) {
+      return
+    }
+    for (const k of EXPORT_KEYS) {
+      if (parsed[k] !== undefined) {
+        localStorage.setItem(`maxfit:${k}`, JSON.stringify(parsed[k]))
+      }
+    }
+    window.location.reload()
+  }
+
   const activePhase = phases.find((p) => !p.endDate)
   const sortedWorkouts = [...workouts].sort((a, b) => (a.date < b.date ? 1 : -1))
   const aiAvailable = backendStatus.ok && backendStatus.geminiConfigured
   const tokenGetter = firebaseEnabled ? getIdToken : undefined
 
-  // Auth gate: if Firebase is configured and we're not signed in, show login.
   if (auth.loading) {
     return (
       <div className="app-loading">
@@ -165,6 +224,19 @@ function App() {
 
   if (auth.enabled && !auth.user) {
     return <Login />
+  }
+
+  // First-run onboarding gate: profile.onboardedAt is set by Onboarding.onComplete.
+  if (!profile.onboardedAt) {
+    return (
+      <Onboarding
+        initialName={auth.user?.displayName?.split(' ')[0]}
+        onComplete={({ profile: p, phase }) => {
+          setProfile(p)
+          if (phase) setPhases([phase, ...phases])
+        }}
+      />
+    )
   }
 
   return (
@@ -183,11 +255,7 @@ function App() {
             >
               {tab === 'dashboard' && (
                 <Dashboard
-                  profile={
-                    profile.name
-                      ? profile
-                      : { name: auth.user?.displayName?.split(' ')[0] ?? '', goal: '' }
-                  }
+                  profile={profile}
                   phases={phases}
                   supplements={supplements}
                   calories={calories}
@@ -275,6 +343,24 @@ function App() {
                   onOpenSnap={() => setSnapOpen(true)}
                 />
               )}
+              {tab === 'body' && (
+                <Body
+                  entries={bodyWeights}
+                  onUpsert={(e) => {
+                    const idx = bodyWeights.findIndex((b) => b.date === e.date)
+                    if (idx >= 0) {
+                      const next = [...bodyWeights]
+                      next[idx] = e
+                      setBodyWeights(next)
+                    } else {
+                      setBodyWeights([e, ...bodyWeights])
+                    }
+                  }}
+                  onDelete={(id) => setBodyWeights(bodyWeights.filter((b) => b.id !== id))}
+                  unit={weightUnit}
+                  setUnit={setWeightUnit}
+                />
+              )}
               {tab === 'logs' && (
                 <RequestLog
                   logs={logs}
@@ -283,6 +369,13 @@ function App() {
                   }
                   onDelete={(id) => setLogs(logs.filter((l) => l.id !== id))}
                   onClear={() => setLogs([])}
+                  aiAvailable={aiAvailable}
+                  phases={phases}
+                  supplements={supplements}
+                  workouts={sortedWorkouts}
+                  calories={calories}
+                  recordUsage={recordUsage}
+                  getIdToken={tokenGetter}
                 />
               )}
               {tab === 'settings' && (
@@ -294,6 +387,8 @@ function App() {
                   usage={usage}
                   onResetUsage={() => setUsage(EMPTY_USAGE)}
                   onClearAll={clearAllData}
+                  onExport={exportAll}
+                  onImport={importAll}
                 />
               )}
             </motion.section>
@@ -321,4 +416,10 @@ function App() {
   )
 }
 
-export default App
+export default function AppWithBoundary() {
+  return (
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  )
+}
