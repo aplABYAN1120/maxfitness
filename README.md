@@ -1,4 +1,22 @@
-# maxfitness
+# MAXfitness
+
+A full-stack, AI-assisted training and nutrition platform — built end to end, then hardened like production software.
+
+**Stack:** React 19 · TypeScript · Vite (installable PWA) · Node.js/Express REST API on Google Cloud Run · Firebase Auth · Google Gemini API
+
+## Security design
+
+The interesting part of this project is not the features, it's the boundary between the browser and everything behind it.
+
+- **No credentials in the client.** All third-party API keys live server-side. The browser never receives one, so a compromised client can't leak them.
+- **Server-side token verification.** Firebase Auth issues ID tokens; the API verifies each one with the Firebase Admin SDK on *every* protected endpoint rather than trusting client-supplied identity.
+- **Defence in depth on the API.** Helmet security headers, a CORS origin allowlist, and per-user rate limiting to reduce abuse and denial-of-service exposure.
+- **Graceful degradation.** An algorithmic workout generator serves requests when the AI backend is unavailable, so an outage downgrades quality instead of breaking the product.
+- **Cost and usage accounting.** Token and cost tracked per request.
+
+Repository layout, local setup, and deployment steps follow.
+
+---
 
 React + Vite + Firebase Auth + Framer Motion. Calls a backend (`/api/*`) for all AI work — no API key in the browser.
 
