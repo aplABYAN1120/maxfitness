@@ -130,9 +130,10 @@ function buildBodyContext(profile?: Profile, bodyWeights?: BodyWeightEntry[]): B
   return hasAny ? out : undefined
 }
 
-const API_BASE = ''
+// Empty on the web (same origin). The native app sets VITE_API_BASE to the full site URL.
+export const API_BASE: string = import.meta.env.VITE_API_BASE ?? ''
 
-async function authHeader(getIdToken?: () => Promise<string | null>): Promise<HeadersInit> {
+export async function authHeader(getIdToken?: () => Promise<string | null>): Promise<HeadersInit> {
   const headers: HeadersInit = { 'Content-Type': 'application/json' }
   if (getIdToken) {
     const token = await getIdToken()
@@ -200,7 +201,7 @@ export interface AdminUserView {
 }
 
 async function adminFetch<T>(path: string, getIdTokenFn?: () => Promise<string | null>): Promise<T> {
-  const r = await fetch(path, { headers: await authHeader(getIdTokenFn) })
+  const r = await fetch(`${API_BASE}${path}`, { headers: await authHeader(getIdTokenFn) })
   if (!r.ok) {
     const err = await r.json().catch(() => ({ error: r.statusText }))
     throw new Error((err as { error?: string }).error || `${path} failed (${r.status})`)
@@ -381,5 +382,30 @@ export async function* streamCoach(
         // Ignore parse errors on malformed events
       }
     }
+  }
+}
+
+// ---------- Account: plan, AI quota, deletion ----------
+
+export interface AccountInfo {
+  uid: string
+  plan: 'free' | 'pro'
+  usedToday: number
+  limit: number
+  remaining: number
+}
+
+export async function fetchAccount(getIdTokenFn?: () => Promise<string | null>): Promise<AccountInfo> {
+  const r = await fetch(`${API_BASE}/api/me`, { headers: await authHeader(getIdTokenFn) })
+  if (!r.ok) throw new Error(`Could not load account (${r.status})`)
+  return (await r.json()) as AccountInfo
+}
+
+/** Permanently deletes the account and all cloud data. */
+export async function deleteAccount(getIdTokenFn?: () => Promise<string | null>): Promise<void> {
+  const r = await fetch(`${API_BASE}/api/account`, { method: 'DELETE', headers: await authHeader(getIdTokenFn) })
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: r.statusText }))
+    throw new Error((err as { error?: string }).error || `Delete failed (${r.status})`)
   }
 }

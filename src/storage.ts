@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { noteLocalWrite, REMOTE_UPDATE_EVENT } from './lib/cloudSync'
 
 const PREFIX = 'maxfit:'
 
@@ -14,7 +15,10 @@ export function loadFromStorage<T>(key: string, fallback: T): T {
 
 export function saveToStorage<T>(key: string, value: T) {
   try {
-    localStorage.setItem(PREFIX + key, JSON.stringify(value))
+    const next = JSON.stringify(value)
+    const prev = localStorage.getItem(PREFIX + key)
+    noteLocalWrite(key, prev, next)
+    if (prev !== next) localStorage.setItem(PREFIX + key, next)
   } catch {
     // Quota or unavailable — silently ignore.
   }
@@ -25,6 +29,17 @@ export function useLocalStorage<T>(key: string, initial: T) {
   useEffect(() => {
     saveToStorage(key, value)
   }, [key, value])
+  // Cloud sync (or account switch) replaced this key: re-read it.
+  useEffect(() => {
+    const onRemote = (e: Event) => {
+      if ((e as CustomEvent<{ key: string }>).detail?.key === key) {
+        setValue(loadFromStorage<T>(key, initial))
+      }
+    }
+    window.addEventListener(REMOTE_UPDATE_EVENT, onRemote)
+    return () => window.removeEventListener(REMOTE_UPDATE_EVENT, onRemote)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
   return [value, setValue] as const
 }
 

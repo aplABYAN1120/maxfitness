@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { subscribeAuth } from '../lib/firebase'
+import { API_BASE } from '../lib/api'
 
 export interface AdminCheckResult {
   loading: boolean
@@ -29,7 +30,7 @@ export function useIsAdmin(): AdminCheckResult {
 
       try {
         const token = await user.getIdToken()
-        const r = await fetch('/api/admin/whoami', {
+        const r = await fetch(`${API_BASE}/api/admin/whoami`, {
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,

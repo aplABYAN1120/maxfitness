@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import './App.css'
-import { todayISO, useLocalStorage } from './storage'
+import { saveToStorage, todayISO, useLocalStorage } from './storage'
+import { startSync, stopSync } from './lib/cloudSync'
 import type {
   BodyWeightEntry,
   CalorieEntry,
@@ -80,6 +81,13 @@ function App() {
   const [weightUnit, setWeightUnit] = useLocalStorage<WeightUnit>('weightUnit', 'lb')
   const [backendStatus, setBackendStatus] = useState<{ ok: boolean }>({ ok: false })
   const [snapOpen, setSnapOpen] = useState(false)
+
+  // Cloud sync: on sign-in pull/merge this account's data; on sign-out stop.
+  useEffect(() => {
+    if (!firebaseEnabled) return
+    if (auth.user) void startSync(auth.user.uid, getIdToken)
+    else if (!auth.loading) stopSync()
+  }, [auth.user?.uid, auth.loading])
 
   useEffect(() => {
     let cancelled = false
@@ -207,7 +215,7 @@ function App() {
     }
     for (const k of EXPORT_KEYS) {
       if (parsed[k] !== undefined) {
-        localStorage.setItem(`maxfit:${k}`, JSON.stringify(parsed[k]))
+        saveToStorage(k, parsed[k]) // marks it as edited so cloud sync uploads it
       }
     }
     window.location.reload()

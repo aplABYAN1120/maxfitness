@@ -1,7 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Button, Card, Pill, SectionHeader, itemVariants } from './ui'
-import { firebaseEnabled, signOut } from '../lib/firebase'
+import { firebaseEnabled, getIdToken, signOut } from '../lib/firebase'
+import { deleteAccount, fetchAccount, type AccountInfo } from '../lib/api'
+import { getSyncStatus, onSyncStatus, stopSync, type SyncStatus } from '../lib/cloudSync'
+
+const SYNC_LABEL: Record<SyncStatus, string> = {
+  off: 'not syncing',
+  syncing: 'syncing…',
+  synced: 'backed up',
+  offline: 'offline — will sync',
+  error: 'sync error — will retry',
+}
 import type { User } from 'firebase/auth'
 
 export interface UsageStats {
@@ -40,6 +50,36 @@ export function Settings({
   const [signingOut, setSigningOut] = useState(false)
   const [importing, setImporting] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
+  const [account, setAccount] = useState<AccountInfo | null>(null)
+  const [sync, setSync] = useState<SyncStatus>(getSyncStatus())
+  const [delStep, setDelStep] = useState<0 | 1>(0)
+  const [delText, setDelText] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [delError, setDelError] = useState<string | null>(null)
+
+  useEffect(() => onSyncStatus(setSync), [])
+  useEffect(() => {
+    if (!user) return
+    fetchAccount(getIdToken).then(setAccount).catch(() => setAccount(null))
+  }, [user])
+
+  async function handleDeleteAccount() {
+    setDeleting(true)
+    setDelError(null)
+    try {
+      await deleteAccount(getIdToken)
+      stopSync()
+      onClearAll()
+      try {
+        for (const k of Object.keys(localStorage)) if (k.startsWith('maxfit:')) localStorage.removeItem(k)
+      } catch { /* ignore */ }
+      await signOut().catch(() => {})
+      window.location.reload()
+    } catch (e) {
+      setDelError(e instanceof Error ? e.message : 'Could not delete the account.')
+      setDeleting(false)
+    }
+  }
 
   return (
     <>
@@ -96,6 +136,32 @@ export function Settings({
             </>
           )}
         </Card>
+
+        {user && (
+          <Card>
+            <div className="card__header">
+              <h3>Plan</h3>
+              {account ? (
+                <Pill tone={account.plan === 'pro' ? 'lime' : undefined}>{account.plan === 'pro' ? 'Pro' : 'Free'}</Pill>
+              ) : null}
+            </div>
+            {account ? (
+              account.plan === 'pro' ? (
+                <p className="card__lede">Unlimited AI workouts, coaching, and meal scans.</p>
+              ) : (
+                <>
+                  <p className="card__lede">
+                    <strong>{account.remaining}</strong> of {account.limit} free AI requests left today. Resets daily.
+                  </p>
+                  <p className="muted">Pro (coming soon) unlocks unlimited AI.</p>
+                </>
+              )
+            ) : (
+              <p className="muted">Loading plan…</p>
+            )}
+            <p className="muted">Cloud backup: {SYNC_LABEL[sync]}</p>
+          </Card>
+        )}
 
         <Card>
           <div className="card__header">
@@ -209,7 +275,7 @@ export function Settings({
             <Pill tone="rose">destructive</Pill>
           </div>
           <p className="card__lede">
-            Wipes every workout, phase, supplement, calorie entry, request log, and Coach chat from this device. There is no undo.
+            Wipes every workout, phase, supplement, calorie entry, request log, and Coach chat — on this device and in your cloud backup. There is no undo.
           </p>
           <div className="card__footer">
             {!confirm ? (
@@ -225,6 +291,41 @@ export function Settings({
           </div>
         </Card>
       </motion.div>
+
+      {user && (
+        <motion.div variants={itemVariants}>
+          <Card>
+            <div className="card__header">
+              <h3>Delete account</h3>
+              <Pill tone="rose">permanent</Pill>
+            </div>
+            <p className="card__lede">
+              Permanently deletes your MAXfitness account and all data stored in the cloud. This can't be undone.
+              Download a backup first if you want to keep anything.
+            </p>
+            <div className="card__footer">
+              {delStep === 0 ? (
+                <Button variant="danger" onClick={() => setDelStep(1)}>Delete account…</Button>
+              ) : (
+                <>
+                  <input
+                    className="input"
+                    placeholder='Type DELETE to confirm'
+                    value={delText}
+                    onChange={(e) => setDelText(e.target.value)}
+                    aria-label="Type DELETE to confirm"
+                  />
+                  <Button variant="danger" disabled={delText !== 'DELETE' || deleting} onClick={handleDeleteAccount}>
+                    {deleting ? 'Deleting…' : 'Delete forever'}
+                  </Button>
+                  <Button variant="ghost" onClick={() => { setDelStep(0); setDelText('') }}>Cancel</Button>
+                </>
+              )}
+            </div>
+            {delError && <p className="muted" role="alert">{delError}</p>}
+          </Card>
+        </motion.div>
+      )}
     </>
   )
 }
