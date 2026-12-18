@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MAXfitness</string>
+    <string name="title_activity_main">MAXfitness</string>
+    <string name="package_name">org.mxftness.app</string>
+    <string name="custom_url_scheme">org.mxftness.app</string>
+</resources>

@@ -3,10 +3,12 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
+      // The native app ships its files inside the APK: no service worker there.
+      disable: mode === 'app',
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       includeAssets: [
@@ -64,4 +66,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

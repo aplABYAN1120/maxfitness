@@ -3,6 +3,8 @@ import { motion } from 'framer-motion'
 import { Button, Card, Pill, SectionHeader, itemVariants } from './ui'
 import { firebaseEnabled, getIdToken, signOut } from '../lib/firebase'
 import { deleteAccount, fetchAccount, type AccountInfo } from '../lib/api'
+import { isNative } from '../lib/platform'
+import { applyReminder, loadReminder, type ReminderSetting } from '../lib/reminders'
 import { getSyncStatus, onSyncStatus, stopSync, type SyncStatus } from '../lib/cloudSync'
 
 const SYNC_LABEL: Record<SyncStatus, string> = {
@@ -56,6 +58,14 @@ export function Settings({
   const [delText, setDelText] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [delError, setDelError] = useState<string | null>(null)
+  const [reminder, setReminder] = useState<ReminderSetting>(loadReminder)
+  const [reminderMsg, setReminderMsg] = useState<string | null>(null)
+
+  async function saveReminder(next: ReminderSetting) {
+    setReminder(next)
+    const ok = await applyReminder(next).catch(() => false)
+    setReminderMsg(ok ? (next.enabled ? 'Reminder set.' : 'Reminder off.') : 'Notifications are blocked. Allow them in Android settings.')
+  }
 
   useEffect(() => onSyncStatus(setSync), [])
   useEffect(() => {
@@ -136,6 +146,31 @@ export function Settings({
             </>
           )}
         </Card>
+
+        {isNative && (
+          <Card>
+            <div className="card__header">
+              <h3>Workout reminder</h3>
+              {reminder.enabled ? <Pill tone="lime">on</Pill> : <Pill>off</Pill>}
+            </div>
+            <p className="card__lede">A daily nudge to train.</p>
+            <div className="card__footer">
+              <input
+                type="time"
+                aria-label="Reminder time"
+                value={`${String(reminder.hour).padStart(2, '0')}:${String(reminder.minute).padStart(2, '0')}`}
+                onChange={(e) => {
+                  const [h, m] = e.target.value.split(':').map(Number)
+                  if (!Number.isNaN(h)) void saveReminder({ ...reminder, hour: h, minute: m || 0 })
+                }}
+              />
+              <Button variant={reminder.enabled ? 'ghost' : undefined} onClick={() => void saveReminder({ ...reminder, enabled: !reminder.enabled })}>
+                {reminder.enabled ? 'Turn off' : 'Turn on'}
+              </Button>
+            </div>
+            {reminderMsg && <p className="muted">{reminderMsg}</p>}
+          </Card>
+        )}
 
         {user && (
           <Card>

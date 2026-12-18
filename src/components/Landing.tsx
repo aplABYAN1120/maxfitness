@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Login } from './Login'
+import { isNative } from '../lib/platform'
 import { LegalPage } from './LegalPage'
 import { Button } from './ui'
 
@@ -58,7 +59,7 @@ const HOW_IT_WORKS = [
 ]
 
 export function Landing() {
-  const [view, setView] = useState<View>('landing')
+  const [view, setView] = useState<View>(isNative ? 'signin' : 'landing') // the app opens straight to sign-in
 
   if (view === 'signin' || view === 'signup') {
     return <Login mode={view} onBack={() => setView('landing')} />

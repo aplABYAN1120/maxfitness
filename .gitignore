@@ -33,3 +33,7 @@ ruvector.db
 # tool artifacts
 .claude-flow/
 .claude/
+
+# built app files
+*.apk
+*.aab

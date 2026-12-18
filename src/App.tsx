@@ -3,6 +3,8 @@ import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import './App.css'
 import { saveToStorage, todayISO, useLocalStorage } from './storage'
 import { startSync, stopSync } from './lib/cloudSync'
+import { isNative } from './lib/platform'
+import { App as CapApp } from '@capacitor/app'
 import type {
   BodyWeightEntry,
   CalorieEntry,
@@ -81,6 +83,19 @@ function App() {
   const [weightUnit, setWeightUnit] = useLocalStorage<WeightUnit>('weightUnit', 'lb')
   const [backendStatus, setBackendStatus] = useState<{ ok: boolean }>({ ok: false })
   const [snapOpen, setSnapOpen] = useState(false)
+
+  // Android back button: go back to Dashboard, then exit the app.
+  useEffect(() => {
+    if (!isNative) return
+    const sub = CapApp.addListener('backButton', () => {
+      if (snapOpen) setSnapOpen(false)
+      else if (tab !== 'dashboard') setTab('dashboard')
+      else void CapApp.exitApp()
+    })
+    return () => {
+      void sub.then((h) => h.remove())
+    }
+  }, [tab, snapOpen])
 
   // Cloud sync: on sign-in pull/merge this account's data; on sign-out stop.
   useEffect(() => {
@@ -434,7 +449,7 @@ function App() {
         recordUsage={recordUsage}
         getIdToken={tokenGetter}
       />
-      <InstallPrompt />
+      {!isNative && <InstallPrompt />}
       <footer className="footer">
         <span>
           MAXfitness ·{' '}

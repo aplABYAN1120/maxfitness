@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { signInWithEmail, signInWithGoogle, signUpWithEmail } from '../lib/firebase'
+import { isNative } from '../lib/platform'
 import { Button, Field } from './ui'
 
 interface Props {
@@ -77,6 +78,8 @@ export function Login({ mode: initialMode = 'signin', onBack }: Props) {
             : 'Sign in to continue.'}
         </p>
 
+        {/* Google popup sign-in does not work inside the Android WebView; native Google sign-in comes later. */}
+        {!isNative && (<>
         <Button onClick={handleGoogle} disabled={busy} className="login__google">
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -88,6 +91,7 @@ export function Login({ mode: initialMode = 'signin', onBack }: Props) {
         </Button>
 
         <div className="login__divider"><span>or</span></div>
+        </>)}
 
         <form onSubmit={handleEmail} className="login__form">
           <Field label="Email">
