@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type {
+  BodyWeightEntry,
   CalorieEntry,
   Equipment,
   Intensity,
   Phase,
   PlannerInput,
   PlannerLog,
+  Profile,
   SplitType,
   Supplement,
   Workout,
@@ -18,10 +20,12 @@ import { Button, Card, EmptyState, Field, Pill, SectionHeader, itemVariants } fr
 
 interface Props {
   aiAvailable: boolean
+  profile?: Profile
   phases: Phase[]
   supplements: Supplement[]
   workouts: Workout[]
   calories: CalorieEntry[]
+  bodyWeights?: BodyWeightEntry[]
   onSaveWorkout: (w: Workout) => void
   onLog: (l: PlannerLog) => void
   recordUsage: (kind: 'workout' | 'coach' | 'insights' | 'meal', usage: UsageInfo) => void
@@ -53,10 +57,12 @@ const durations = [30, 45, 60, 75, 90]
 
 export function Planner({
   aiAvailable,
+  profile,
   phases,
   supplements,
   workouts,
   calories,
+  bodyWeights,
   onSaveWorkout,
   onLog,
   recordUsage,
@@ -82,7 +88,7 @@ export function Planner({
     try {
       let w: Workout
       if (aiAvailable) {
-        const ctx = buildUserContext({ phases, supplements, workouts, calories })
+        const ctx = buildUserContext({ phases, supplements, workouts, calories, profile, bodyWeights })
         const result = await generateAIWorkout(input, ctx, getIdToken)
         w = {
           id: uid(),

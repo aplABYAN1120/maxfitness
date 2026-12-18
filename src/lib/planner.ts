@@ -11,10 +11,11 @@ const splitTargets: Record<PlannerInput['split'], MuscleGroup[]> = {
   full: ['chest', 'back', 'quads', 'shoulders', 'core'],
 }
 
+// Working sets only — user does 1-2 warmup sets at ~70% of working weight on top.
 const intensityScheme = {
-  light: { compoundSets: 3, compoundReps: '12-15', isoSets: 2, isoReps: '15-20', rest: '60s' },
-  moderate: { compoundSets: 4, compoundReps: '8-12', isoSets: 3, isoReps: '12-15', rest: '90s' },
-  heavy: { compoundSets: 5, compoundReps: '4-6', isoSets: 3, isoReps: '8-10', rest: '180s' },
+  light: { compoundSets: 3, compoundReps: '12-15', isoSets: 2, isoReps: '15-20', rest: '90s' },
+  moderate: { compoundSets: 3, compoundReps: '8-12', isoSets: 3, isoReps: '12-15', rest: '150s' },
+  heavy: { compoundSets: 3, compoundReps: '4-6', isoSets: 3, isoReps: '8-10', rest: '240s' },
 } as const
 
 function shuffle<T>(arr: T[]): T[] {
@@ -59,8 +60,9 @@ export function generateWorkout(input: PlannerInput): Workout {
     (e) => e.equipment.includes(input.equipment) && targets.includes(e.primary),
   )
 
+  // Cap at 7 — longer durations mean more sets/longer rest, not more exercises.
   const exCount =
-    input.duration <= 35 ? 4 : input.duration <= 50 ? 6 : input.duration <= 70 ? 8 : 10
+    input.duration <= 35 ? 4 : input.duration <= 50 ? 5 : input.duration <= 70 ? 6 : 7
 
   const compoundCount = Math.max(2, Math.ceil(exCount * 0.55))
   const isolationCount = Math.max(0, exCount - compoundCount)
@@ -104,6 +106,8 @@ export function generateWorkout(input: PlannerInput): Workout {
     split: input.split,
     duration: input.duration,
     exercises: workoutExercises,
-    notes: input.notes,
+    notes:
+      'Add 1-2 warmup sets per exercise at ~70% of your working weight. Those are on top of the prescribed working sets below.' +
+      (input.notes ? `\n\nYour notes: ${input.notes}` : ''),
   }
 }

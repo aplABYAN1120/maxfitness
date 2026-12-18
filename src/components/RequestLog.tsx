@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import type { CalorieEntry, Phase, PlannerLog, Supplement, Workout, WorkoutExercise } from '../types'
+import type { BodyWeightEntry, CalorieEntry, Phase, PlannerLog, Profile, Supplement, Workout, WorkoutExercise } from '../types'
 import { buildUserContext, improveWorkout, type UsageInfo } from '../lib/api'
 import { Button, EmptyState, Pill, SectionHeader, itemVariants } from './ui'
 
@@ -10,10 +10,12 @@ interface Props {
   onDelete: (id: string) => void
   onClear: () => void
   aiAvailable: boolean
+  profile?: Profile
   phases: Phase[]
   supplements: Supplement[]
   workouts: Workout[]
   calories: CalorieEntry[]
+  bodyWeights?: BodyWeightEntry[]
   recordUsage: (kind: 'workout' | 'coach' | 'insights' | 'meal', usage: UsageInfo) => void
   getIdToken?: () => Promise<string | null>
 }
@@ -33,10 +35,12 @@ export function RequestLog({
   onDelete,
   onClear,
   aiAvailable,
+  profile,
   phases,
   supplements,
   workouts,
   calories,
+  bodyWeights,
   recordUsage,
   getIdToken,
 }: Props) {
@@ -83,7 +87,7 @@ export function RequestLog({
     setImprovingId(draft.id)
     setImproveError(null)
     try {
-      const ctx = buildUserContext({ phases, supplements, workouts, calories })
+      const ctx = buildUserContext({ phases, supplements, workouts, calories, profile, bodyWeights })
       const result = await improveWorkout(
         draft.input,
         {

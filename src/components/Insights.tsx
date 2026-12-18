@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import type { CalorieEntry, Phase, Supplement, Workout } from '../types'
+import type { BodyWeightEntry, CalorieEntry, Phase, Profile, Supplement, Workout } from '../types'
 import { buildUserContext, fetchInsights, type InsightsResponse, type UsageInfo } from '../lib/api'
 import { Button, Card, Pill, itemVariants } from './ui'
 
 interface Props {
+  profile?: Profile
   phases: Phase[]
   supplements: Supplement[]
   workouts: Workout[]
   calories: CalorieEntry[]
+  bodyWeights?: BodyWeightEntry[]
   getIdToken?: () => Promise<string | null>
 }
 
@@ -42,7 +44,7 @@ function saveCache(c: CachedInsights) {
   }
 }
 
-export function Insights({ phases, supplements, workouts, calories, getIdToken }: Props) {
+export function Insights({ profile, phases, supplements, workouts, calories, bodyWeights, getIdToken }: Props) {
   const cached = loadCache()
   const [data, setData] = useState<CachedInsights | null>(cached)
   const [loading, setLoading] = useState(false)
@@ -54,7 +56,7 @@ export function Insights({ phases, supplements, workouts, calories, getIdToken }
     setLoading(true)
     setError(null)
     try {
-      const ctx = buildUserContext({ phases, supplements, workouts, calories })
+      const ctx = buildUserContext({ phases, supplements, workouts, calories, profile, bodyWeights })
       const result = await fetchInsights(ctx, getIdToken)
       const next: CachedInsights = {
         fetchedAt: new Date().toISOString(),

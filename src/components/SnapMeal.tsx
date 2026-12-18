@@ -52,6 +52,7 @@ export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Prop
   const [note, setNote] = useState('')
   const [draft, setDraft] = useState<DraftMeal | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const cameraInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!open) {
@@ -185,19 +186,29 @@ export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Prop
               {step === 'pick' && mode === 'photo' && (
                 <div className="snap__pick">
                   <p className="muted">
-                    Take or upload a photo of your meal. We'll get a confidence-rated estimate you can edit before saving.
+                    Take a photo of your meal or upload one from your gallery. We'll get a confidence-rated estimate you can edit before saving.
                   </p>
                   <input
-                    ref={fileInputRef}
+                    ref={cameraInputRef}
                     type="file"
                     accept="image/*"
                     capture="environment"
                     onChange={(e) => handleFile(e.target.files?.[0])}
                     style={{ display: 'none' }}
                   />
-                  <Button onClick={() => fileInputRef.current?.click()}>
-                    Choose photo or take one
-                  </Button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleFile(e.target.files?.[0])}
+                    style={{ display: 'none' }}
+                  />
+                  <div className="snap__pick-buttons">
+                    <Button onClick={() => cameraInputRef.current?.click()}>📷 Take photo</Button>
+                    <Button variant="ghost" onClick={() => fileInputRef.current?.click()}>
+                      🖼️ Choose from gallery
+                    </Button>
+                  </div>
                 </div>
               )}
 

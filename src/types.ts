@@ -83,9 +83,18 @@ export interface PlannerLog {
   output: Workout
 }
 
+export type BiologicalSex = 'female' | 'male' | 'other' | 'prefer_not_to_say'
+export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active'
+
 export interface Profile {
   name: string
   goal: string
+  sex?: BiologicalSex
+  birthDate?: string
+  heightCm?: number
+  startWeightKg?: number
+  goalWeightKg?: number
+  activityLevel?: ActivityLevel
   onboardedAt?: string
 }
 

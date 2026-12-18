@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import './App.css'
 import { todayISO, useLocalStorage } from './storage'
 import type {
@@ -24,15 +24,23 @@ import { Body } from './components/Body'
 import { RequestLog } from './components/RequestLog'
 import { Coach, type CoachMessage } from './components/Coach'
 import { Settings, type UsageStats } from './components/Settings'
-import { Login } from './components/Login'
+import { Landing } from './components/Landing'
 import { SnapMeal } from './components/SnapMeal'
 import { Onboarding } from './components/Onboarding'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { InstallPrompt } from './components/InstallPrompt'
+import { Admin } from './components/Admin'
+import { useIsAdmin } from './hooks/useIsAdmin'
 import { sectionVariants } from './components/ui'
 import { useAuth } from './hooks/useAuth'
 import { firebaseEnabled, getIdToken } from './lib/firebase'
 import { checkBackend, type UsageInfo } from './lib/api'
 import { uid } from './storage'
+
+// Captured once at module load. If the app first paints in a background tab
+// there is no requestAnimationFrame loop to run entrance animations, so sections
+// have to render at their final state instead of waiting at opacity 0.
+const documentHiddenAtMount = typeof document !== 'undefined' && document.hidden
 
 const EMPTY_USAGE: UsageStats = {
   totalRequests: 0,
@@ -58,6 +66,7 @@ const EXPORT_KEYS = [
 
 function App() {
   const auth = useAuth()
+  const adminCheck = useIsAdmin()
   const [tab, setTab] = useState<Tab>('dashboard')
   const [profile, setProfile] = useLocalStorage<Profile>('profile', { name: '', goal: '' })
   const [phases, setPhases] = useLocalStorage<Phase[]>('phases', [])
@@ -69,9 +78,7 @@ function App() {
   const [usage, setUsage] = useLocalStorage<UsageStats>('usageStats', EMPTY_USAGE)
   const [bodyWeights, setBodyWeights] = useLocalStorage<BodyWeightEntry[]>('bodyWeights', [])
   const [weightUnit, setWeightUnit] = useLocalStorage<WeightUnit>('weightUnit', 'lb')
-  const [backendStatus, setBackendStatus] = useState<{ ok: boolean; geminiConfigured: boolean }>(
-    { ok: false, geminiConfigured: false },
-  )
+  const [backendStatus, setBackendStatus] = useState<{ ok: boolean }>({ ok: false })
   const [snapOpen, setSnapOpen] = useState(false)
 
   useEffect(() => {
@@ -208,7 +215,7 @@ function App() {
 
   const activePhase = phases.find((p) => !p.endDate)
   const sortedWorkouts = [...workouts].sort((a, b) => (a.date < b.date ? 1 : -1))
-  const aiAvailable = backendStatus.ok && backendStatus.geminiConfigured
+  const aiAvailable = backendStatus.ok
   const tokenGetter = firebaseEnabled ? getIdToken : undefined
 
   if (auth.loading) {
@@ -223,7 +230,7 @@ function App() {
   }
 
   if (auth.enabled && !auth.user) {
-    return <Login />
+    return <Landing />
   }
 
   // First-run onboarding gate: profile.onboardedAt is set by Onboarding.onComplete.
@@ -231,26 +238,31 @@ function App() {
     return (
       <Onboarding
         initialName={auth.user?.displayName?.split(' ')[0]}
-        onComplete={({ profile: p, phase }) => {
+        onComplete={({ profile: p, phase, initialWeight, weightUnit: u }) => {
           setProfile(p)
           if (phase) setPhases([phase, ...phases])
+          if (initialWeight) setBodyWeights([initialWeight, ...bodyWeights])
+          if (u) setWeightUnit(u)
         }}
       />
     )
   }
 
   return (
-    <div className="app">
-      <Nav tab={tab} setTab={setTab} />
+    <MotionConfig reducedMotion="user">
+      <div className="app">
+        <Nav tab={tab} setTab={setTab} isAdmin={adminCheck.isAdmin} />
       <main className="main">
         <div className="container">
           <AnimatePresence mode="wait">
             <motion.section
               key={tab}
               variants={sectionVariants}
-              initial="hidden"
+              /* A tab loaded while hidden would otherwise sit at opacity 0 with
+                 no frame loop to animate it in, i.e. a blank app. */
+              initial={documentHiddenAtMount ? false : 'hidden'}
               animate="show"
-              exit="exit"
+              exit={documentHiddenAtMount ? undefined : 'exit'}
               className="section"
             >
               {tab === 'dashboard' && (
@@ -260,6 +272,7 @@ function App() {
                   supplements={supplements}
                   calories={calories}
                   workouts={sortedWorkouts}
+                  bodyWeights={bodyWeights}
                   aiAvailable={aiAvailable}
                   onJump={setTab}
                   onOpenSnap={() => setSnapOpen(true)}
@@ -269,10 +282,12 @@ function App() {
               {tab === 'plan' && (
                 <Planner
                   aiAvailable={aiAvailable}
+                  profile={profile}
                   phases={phases}
                   supplements={supplements}
                   workouts={sortedWorkouts}
                   calories={calories}
+                  bodyWeights={bodyWeights}
                   onSaveWorkout={(w) => setWorkouts([w, ...workouts])}
                   onLog={(l) => setLogs([l, ...logs].slice(0, 200))}
                   recordUsage={recordUsage}
@@ -284,10 +299,12 @@ function App() {
                   aiAvailable={aiAvailable}
                   messages={coachMessages}
                   setMessages={setCoachMessages}
+                  profile={profile}
                   phases={phases}
                   supplements={supplements}
                   workouts={sortedWorkouts}
                   calories={calories}
+                  bodyWeights={bodyWeights}
                   onJump={setTab}
                   recordUsage={recordUsage}
                   getIdToken={tokenGetter}
@@ -345,6 +362,8 @@ function App() {
               )}
               {tab === 'body' && (
                 <Body
+                  profile={profile}
+                  setProfile={setProfile}
                   entries={bodyWeights}
                   onUpsert={(e) => {
                     const idx = bodyWeights.findIndex((b) => b.date === e.date)
@@ -361,6 +380,9 @@ function App() {
                   setUnit={setWeightUnit}
                 />
               )}
+              {tab === 'admin' && adminCheck.isAdmin && (
+                <Admin getIdToken={tokenGetter} adminEmail={adminCheck.email} />
+              )}
               {tab === 'logs' && (
                 <RequestLog
                   logs={logs}
@@ -370,10 +392,12 @@ function App() {
                   onDelete={(id) => setLogs(logs.filter((l) => l.id !== id))}
                   onClear={() => setLogs([])}
                   aiAvailable={aiAvailable}
+                  profile={profile}
                   phases={phases}
                   supplements={supplements}
                   workouts={sortedWorkouts}
                   calories={calories}
+                  bodyWeights={bodyWeights}
                   recordUsage={recordUsage}
                   getIdToken={tokenGetter}
                 />
@@ -383,7 +407,7 @@ function App() {
                   user={auth.user}
                   authEnabled={auth.enabled}
                   backendOk={backendStatus.ok}
-                  geminiOk={backendStatus.geminiConfigured}
+                  geminiOk={backendStatus.ok}
                   usage={usage}
                   onResetUsage={() => setUsage(EMPTY_USAGE)}
                   onClearAll={clearAllData}
@@ -402,6 +426,7 @@ function App() {
         recordUsage={recordUsage}
         getIdToken={tokenGetter}
       />
+      <InstallPrompt />
       <footer className="footer">
         <span>
           MAXfitness ·{' '}
@@ -412,7 +437,8 @@ function App() {
               : 'demo mode (data stored locally)'}
         </span>
       </footer>
-    </div>
+      </div>
+    </MotionConfig>
   )
 }
 

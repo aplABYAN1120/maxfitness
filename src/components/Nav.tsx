@@ -10,6 +10,7 @@ export type Tab =
   | 'calories'
   | 'body'
   | 'logs'
+  | 'admin'
   | 'settings'
 
 export const tabs: { id: Tab; label: string }[] = [
@@ -24,7 +25,8 @@ export const tabs: { id: Tab; label: string }[] = [
   { id: 'logs', label: 'Logs' },
 ]
 
-export function Nav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
+export function Nav({ tab, setTab, isAdmin }: { tab: Tab; setTab: (t: Tab) => void; isAdmin?: boolean }) {
+  const visibleTabs = isAdmin ? [...tabs, { id: 'admin' as Tab, label: '⚡ Admin' }] : tabs
   return (
     <header className="nav">
       <div className="nav__inner">
@@ -33,11 +35,11 @@ export function Nav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
           <span className="nav__brand-rest">fitness</span>
         </a>
         <nav className="nav__tabs" aria-label="Primary">
-          {tabs.map((t) => (
+          {visibleTabs.map((t) => (
             <button
               key={t.id}
               type="button"
-              className={`nav__tab ${tab === t.id ? 'is-active' : ''}`}
+              className={`nav__tab ${tab === t.id ? 'is-active' : ''} ${t.id === 'admin' ? 'nav__tab--admin' : ''}`}
               onClick={() => setTab(t.id)}
             >
               {tab === t.id && (

@@ -8,9 +8,9 @@ export interface ProcessedImage {
   height: number
 }
 
-const MAX_DIM_UPLOAD = 1024
+const MAX_DIM_UPLOAD = 1536
 const MAX_DIM_THUMBNAIL = 240
-const QUALITY_UPLOAD = 0.85
+const QUALITY_UPLOAD = 0.9
 const QUALITY_THUMBNAIL = 0.7
 
 async function fileToBitmap(file: File): Promise<ImageBitmap> {

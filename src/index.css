@@ -1,43 +1,81 @@
+/* ============================================================
+   MAXfitness — "Chalkline"
+   Daylight theme: cool paper ground, ink, one deep pine anchor.
+   No glass, no blur, no glow, no gradient blobs.
+   ============================================================ */
+
 :root {
-  --bg-0: #07080a;
-  --bg-1: #0b0d10;
-  --bg-2: #11141a;
-  --bg-3: #161a22;
+  /* --- ground & surfaces (0 = page canvas, 3 = highest) --- */
+  --bg-0: #e9ece7;
+  --bg-1: #eef1ec;
+  --bg-2: #f6f8f4;
+  --bg-3: #ffffff;
 
-  --surface: rgba(22, 26, 34, 0.6);
-  --surface-hi: rgba(34, 40, 52, 0.7);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-hi: rgba(255, 255, 255, 0.16);
+  --surface: #f6f8f4;
+  --surface-hi: #ffffff;
+  --border: #cdd4c9;
+  --border-hi: #b3bdaf;
 
-  --text: #e9eaf0;
-  --text-dim: #9aa0ad;
-  --text-mute: #6b7280;
+  /* washes — subtle ink-on-paper fills, replaces the old white-on-black ones */
+  --wash-1: rgba(20, 24, 15, 0.022);
+  --wash-2: rgba(20, 24, 15, 0.042);
+  --wash-3: rgba(20, 24, 15, 0.065);
+  --inset: rgba(20, 24, 15, 0.05);
 
-  --accent: #ff5a1f;
-  --accent-2: #ffb347;
-  --accent-soft: rgba(255, 90, 31, 0.12);
-  --accent-line: rgba(255, 90, 31, 0.35);
+  /* fixed chrome (nav, bottom bar, modals) — opaque enough to read over content */
+  --bar-bg: rgba(238, 241, 236, 0.92);
+  --scrim: rgba(20, 24, 15, 0.42);
 
-  --lime: #c4ff4d;
-  --cyan: #5fd0ff;
-  --rose: #ff5d8f;
-  --amber: #ffc857;
+  /* --- ink --- */
+  --text: #14180f;
+  --text-dim: #4b5347;
+  --text-mute: #5a6357; /* darkened from #6f7a6b — 3.8:1 failed AA at 12–13px */
 
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
-  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.5), 0 24px 48px -12px rgba(0, 0, 0, 0.5);
+  /* --- anchor: deep pine --- */
+  --accent: #1f5c40;
+  --accent-2: #2d7a55;
+  --accent-soft: rgba(31, 92, 64, 0.1);
+  --accent-line: rgba(31, 92, 64, 0.45);
+  --on-accent: #f4f7f1;
+
+  /* --- categorical accents (all ≥4.5:1 on --bg-2) --- */
+  --lime: #4c6c22; /* positive / streak — darkened from #5b7f2a to clear AA on its own 12% tint */
+  --cyan: #35667f; /* informational / secondary series */
+  --rose: #a3324e; /* destructive / cutting phase */
+  --amber: #a2542e; /* warning / nutrition */
+
+  /* --- depth: hairline + one soft shadow, nothing else --- */
+  --shadow-1: 0 1px 2px rgba(20, 24, 15, 0.04), 0 2px 8px rgba(20, 24, 15, 0.05);
+  --shadow-2: 0 2px 6px rgba(20, 24, 15, 0.06), 0 16px 32px -12px rgba(20, 24, 15, 0.14);
+
+  /* focus rings replace the old orange glows — same token names, new meaning */
+  --glow-accent: 0 0 0 1px var(--accent), 0 0 0 4px rgba(31, 92, 64, 0.15);
+  --glow-accent-soft: 0 0 0 3px rgba(31, 92, 64, 0.12);
+  --glass-stroke: linear-gradient(135deg, var(--border), var(--border));
+
+  --safe-top: env(safe-area-inset-top);
+  --safe-bottom: env(safe-area-inset-bottom);
+  --safe-left: env(safe-area-inset-left);
+  --safe-right: env(safe-area-inset-right);
 
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-lg: 16px;
 
-  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  /* --- type --- */
+  --sans: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --display: 'Source Serif 4', Constantia, Georgia, 'Times New Roman', serif;
   --mono: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+
+  /* --- motion: soft and short --- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-enter: 200ms;
+  --dur-exit: 140ms;
 
   font-size: 16px;
   font-family: var(--sans);
   color: var(--text);
-  color-scheme: dark;
+  color-scheme: light;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -48,6 +86,7 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -56,15 +95,22 @@ body {
   padding: 0;
   background: var(--bg-0);
   min-height: 100%;
+  overscroll-behavior-y: contain;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
+  /* one barely-there vertical tint so the page reads as paper, not as flat #fff */
   background:
-    radial-gradient(ellipse at 80% -10%, rgba(255, 90, 31, 0.18), transparent 60%),
-    radial-gradient(ellipse at -10% 110%, rgba(95, 208, 255, 0.10), transparent 55%),
+    linear-gradient(180deg, #eef1ec 0%, var(--bg-0) 420px) no-repeat,
     var(--bg-0);
   background-attachment: fixed;
   min-height: 100vh;
+}
+
+button,
+[role='button'] {
+  touch-action: manipulation;
 }
 
 #root {
@@ -73,6 +119,8 @@ body {
   flex-direction: column;
 }
 
+/* ---------- type ---------- */
+
 h1,
 h2,
 h3,
@@ -80,31 +128,32 @@ h4 {
   font-family: var(--display);
   color: var(--text);
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   font-weight: 600;
 }
 
 h1 {
-  font-size: clamp(32px, 5vw, 56px);
-  line-height: 1.05;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-size: clamp(32px, 5vw, 52px);
+  line-height: 1.08;
+  font-weight: 400;
+  letter-spacing: -0.022em;
 }
 
 h2 {
   font-size: clamp(22px, 2.4vw, 28px);
   line-height: 1.2;
+  font-weight: 400;
 }
 
 h3 {
   font-size: 18px;
-  line-height: 1.25;
+  line-height: 1.28;
 }
 
 p {
   margin: 0;
   color: var(--text-dim);
-  line-height: 1.55;
+  line-height: 1.6;
 }
 
 a {
@@ -116,6 +165,15 @@ button {
   font-family: inherit;
   cursor: pointer;
 }
+
+/* every number that sits in a column keeps its own lane */
+.stat__value,
+.m-num,
+[data-numeric] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- form controls ---------- */
 
 input,
 select,
@@ -129,22 +187,43 @@ button {
 input,
 select,
 textarea {
-  background: var(--bg-2);
+  background: var(--bg-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  padding: 12px 14px;
   color: var(--text);
-  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  /* 16px prevents iOS Safari zoom-on-focus */
+  font-size: 16px;
+  min-height: 44px;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.25s;
   width: 100%;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-mute);
+}
+
+input[type='date'],
+input[type='number'] {
+  /* prevent iOS rounding the number spinner outside the rounded box */
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--accent-line);
+  border-color: var(--accent);
   background: var(--bg-3);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: var(--glow-accent-soft);
+}
+
+/* keyboard users always get a ring, even on non-input controls */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 textarea {
@@ -154,8 +233,8 @@ textarea {
 }
 
 ::selection {
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-soft);
+  color: var(--text);
 }
 
 ::-webkit-scrollbar {
@@ -166,9 +245,20 @@ textarea {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(20, 24, 15, 0.16);
   border-radius: 6px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(20, 24, 15, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

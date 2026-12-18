@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import type { CalorieEntry, Phase, Supplement, Workout } from '../types'
+import type { BodyWeightEntry, CalorieEntry, Phase, Profile, Supplement, Workout } from '../types'
 import { buildUserContext, streamCoach, type UsageInfo } from '../lib/api'
 import { uid } from '../storage'
 import { Button, Card, EmptyState, Pill, SectionHeader, itemVariants } from './ui'
@@ -16,10 +16,12 @@ interface Props {
   aiAvailable: boolean
   messages: CoachMessage[]
   setMessages: (next: CoachMessage[]) => void
+  profile?: Profile
   phases: Phase[]
   supplements: Supplement[]
   workouts: Workout[]
   calories: CalorieEntry[]
+  bodyWeights?: BodyWeightEntry[]
   onJump: (t: Tab) => void
   recordUsage: (kind: 'workout' | 'coach' | 'insights' | 'meal', usage: UsageInfo) => void
   getIdToken?: () => Promise<string | null>
@@ -36,10 +38,12 @@ export function Coach({
   aiAvailable,
   messages,
   setMessages,
+  profile,
   phases,
   supplements,
   workouts,
   calories,
+  bodyWeights,
   onJump,
   recordUsage,
   getIdToken,
@@ -80,7 +84,7 @@ export function Coach({
     setStreaming(true)
     setError(null)
 
-    const ctx = buildUserContext({ phases, supplements, workouts, calories })
+    const ctx = buildUserContext({ phases, supplements, workouts, calories, profile, bodyWeights })
 
     try {
       let acc = ''

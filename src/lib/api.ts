@@ -1,4 +1,5 @@
-import type { CalorieEntry, Phase, PlannerInput, Supplement, Workout } from '../types'
+import type { ActivityLevel, BiologicalSex, BodyWeightEntry, CalorieEntry, Phase, PlannerInput, Profile, Supplement, Workout } from '../types'
+import { ageFromBirthDate, bmi as computeBmi, bmrMifflinStJeor, tdee as computeTdee } from './body'
 
 export interface UsageInfo {
   inputTokens: number
@@ -26,6 +27,18 @@ export interface MealAnalysis {
   warnings: string[]
 }
 
+export interface BackendUserContextBody {
+  sex?: BiologicalSex
+  age?: number
+  heightCm?: number
+  currentWeightKg?: number
+  goalWeightKg?: number
+  activityLevel?: ActivityLevel
+  bmi?: number
+  bmrKcal?: number
+  tdeeKcal?: number
+}
+
 export interface BackendUserContext {
   phase?: {
     type: 'cutting' | 'bulking' | 'maintenance'
@@ -33,6 +46,7 @@ export interface BackendUserContext {
     targetCalories: number
     notes?: string
   }
+  body?: BackendUserContextBody
   supplements: { name: string; dosage: string; frequency: string; notes?: string }[]
   recentWorkouts: {
     date: string
@@ -48,8 +62,11 @@ export function buildUserContext(args: {
   supplements: Supplement[]
   workouts: Workout[]
   calories: CalorieEntry[]
+  profile?: Profile
+  bodyWeights?: BodyWeightEntry[]
 }): BackendUserContext {
   const activePhase = args.phases.find((p) => !p.endDate)
+  const body = buildBodyContext(args.profile, args.bodyWeights)
   return {
     phase: activePhase
       ? {
@@ -59,6 +76,7 @@ export function buildUserContext(args: {
           notes: activePhase.notes,
         }
       : undefined,
+    body,
     supplements: args.supplements
       .filter((s) => s.active)
       .map((s) => ({ name: s.name, dosage: s.dosage, frequency: s.frequency, notes: s.notes })),
@@ -83,6 +101,35 @@ export function buildUserContext(args: {
   }
 }
 
+function buildBodyContext(profile?: Profile, bodyWeights?: BodyWeightEntry[]): BackendUserContextBody | undefined {
+  if (!profile) return undefined
+  const latestWeight = bodyWeights && bodyWeights.length
+    ? [...bodyWeights].sort((a, b) => (a.date < b.date ? 1 : -1))[0].weightKg
+    : profile.startWeightKg
+  const age = profile.birthDate ? ageFromBirthDate(profile.birthDate) : undefined
+  const bmrKcal = bmrMifflinStJeor({
+    sex: profile.sex,
+    age,
+    heightCm: profile.heightCm,
+    weightKg: latestWeight,
+  })
+  const tdeeKcal = computeTdee(bmrKcal, profile.activityLevel)
+  const bmiVal = latestWeight && profile.heightCm ? computeBmi(latestWeight, profile.heightCm) : 0
+  const out: BackendUserContextBody = {
+    sex: profile.sex,
+    age,
+    heightCm: profile.heightCm,
+    currentWeightKg: latestWeight,
+    goalWeightKg: profile.goalWeightKg,
+    activityLevel: profile.activityLevel,
+    bmi: bmiVal > 0 ? bmiVal : undefined,
+    bmrKcal: bmrKcal > 0 ? bmrKcal : undefined,
+    tdeeKcal: tdeeKcal > 0 ? tdeeKcal : undefined,
+  }
+  const hasAny = Object.values(out).some((v) => v !== undefined)
+  return hasAny ? out : undefined
+}
+
 const API_BASE = ''
 
 async function authHeader(getIdToken?: () => Promise<string | null>): Promise<HeadersInit> {
@@ -94,14 +141,96 @@ async function authHeader(getIdToken?: () => Promise<string | null>): Promise<He
   return headers
 }
 
-export async function checkBackend(): Promise<{ ok: boolean; geminiConfigured: boolean }> {
+export interface AdminMetrics {
+  serverStart: string
+  uptimeSec: number
+  totals: {
+    requests: number
+    successes: number
+    errors: number
+    inputTokens: number
+    outputTokens: number
+    costUsd: number
+    uniqueUidsSeen: number
+  }
+  perEndpoint: Record<string, {
+    requests: number
+    successes: number
+    errors: number
+    errorRate: number
+    inputTokens: number
+    outputTokens: number
+    costUsd: number
+    avgLatencyMs: number
+    p95LatencyMs: number
+  }>
+}
+
+export interface AdminActivityEntry {
+  ts: string
+  uid: string
+  email?: string
+  endpoint: string
+  status: number
+  latencyMs: number
+  tokens?: number
+  costUsd?: number
+  model?: string
+}
+
+export interface AdminErrorEntry {
+  ts: string
+  endpoint: string
+  uid: string
+  email?: string
+  message: string
+  stack?: string
+}
+
+export interface AdminUserView {
+  uid: string
+  email?: string
+  displayName?: string
+  photoURL?: string
+  providerIds: string[]
+  emailVerified: boolean
+  disabled: boolean
+  createdAt: string
+  lastSignIn?: string
+}
+
+async function adminFetch<T>(path: string, getIdTokenFn?: () => Promise<string | null>): Promise<T> {
+  const r = await fetch(path, { headers: await authHeader(getIdTokenFn) })
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: r.statusText }))
+    throw new Error((err as { error?: string }).error || `${path} failed (${r.status})`)
+  }
+  return (await r.json()) as T
+}
+
+export function fetchAdminMetrics(getIdTokenFn?: () => Promise<string | null>) {
+  return adminFetch<AdminMetrics>('/api/admin/metrics', getIdTokenFn)
+}
+
+export function fetchAdminActivity(getIdTokenFn?: () => Promise<string | null>) {
+  return adminFetch<{ activity: AdminActivityEntry[] }>('/api/admin/activity?limit=100', getIdTokenFn)
+}
+
+export function fetchAdminErrors(getIdTokenFn?: () => Promise<string | null>) {
+  return adminFetch<{ errors: AdminErrorEntry[] }>('/api/admin/errors?limit=50', getIdTokenFn)
+}
+
+export function fetchAdminUsers(getIdTokenFn?: () => Promise<string | null>) {
+  return adminFetch<{ users: AdminUserView[]; totalSeen: number }>('/api/admin/users?limit=1000', getIdTokenFn)
+}
+
+export async function checkBackend(): Promise<{ ok: boolean }> {
   try {
     const r = await fetch(`${API_BASE}/api/health`)
-    if (!r.ok) return { ok: false, geminiConfigured: false }
-    const data = (await r.json()) as { ok: boolean; geminiConfigured: boolean }
-    return data
+    if (!r.ok) return { ok: false }
+    return { ok: true }
   } catch {
-    return { ok: false, geminiConfigured: false }
+    return { ok: false }
   }
 }
 

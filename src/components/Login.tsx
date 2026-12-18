@@ -3,15 +3,28 @@ import { motion } from 'framer-motion'
 import { signInWithEmail, signInWithGoogle, signUpWithEmail } from '../lib/firebase'
 import { Button, Field } from './ui'
 
-export function Login() {
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+interface Props {
+  mode?: 'signin' | 'signup'
+  onBack?: () => void
+}
+
+export function Login({ mode: initialMode = 'signin', onBack }: Props) {
+  const [mode, setMode] = useState<'signin' | 'signup'>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [consent, setConsent] = useState(false)
+
+  const isSignup = mode === 'signup'
+  const needsConsent = isSignup && !consent
 
   async function handleEmail(e: React.FormEvent) {
     e.preventDefault()
+    if (needsConsent) {
+      setError('You need to accept the Terms and Privacy Policy.')
+      return
+    }
     setBusy(true)
     setError(null)
     try {
@@ -25,6 +38,10 @@ export function Login() {
   }
 
   async function handleGoogle() {
+    if (needsConsent) {
+      setError('You need to accept the Terms and Privacy Policy to create an account.')
+      return
+    }
     setBusy(true)
     setError(null)
     try {
@@ -44,15 +61,20 @@ export function Login() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
       >
+        {onBack && (
+          <button type="button" className="link-btn login__back" onClick={onBack}>
+            ← Back
+          </button>
+        )}
         <div className="login__brand">
-          <span className="login__brand-mark">MAX</span>
-          <span className="login__brand-rest">fitness</span>
+          <span className="nav__brand-mark">MAX</span>
+          <span className="nav__brand-rest">fitness</span>
         </div>
-        <h1>{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
+        <h1>{isSignup ? 'Create your account' : 'Welcome back'}</h1>
         <p className="muted">
-          {mode === 'signin'
-            ? 'Sign in to continue.'
-            : 'Start tracking your phases, workouts, and nutrition.'}
+          {isSignup
+            ? 'Free forever. Your data stays on your device.'
+            : 'Sign in to continue.'}
         </p>
 
         <Button onClick={handleGoogle} disabled={busy} className="login__google">
@@ -78,35 +100,50 @@ export function Login() {
               required
             />
           </Field>
-          <Field label="Password" hint={mode === 'signup' ? 'At least 6 characters.' : undefined}>
+          <Field label="Password" hint={isSignup ? 'At least 8 characters.' : undefined}>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              autoComplete={isSignup ? 'new-password' : 'current-password'}
               required
-              minLength={6}
+              minLength={isSignup ? 8 : 6}
             />
           </Field>
+          {isSignup && (
+            <label className="login__consent">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+              />
+              <span>
+                I'm 16 or older and accept the{' '}
+                <a href="/legal/terms.md" target="_blank" rel="noreferrer">Terms of Service</a>
+                {' '}and{' '}
+                <a href="/legal/privacy.md" target="_blank" rel="noreferrer">Privacy Policy</a>.
+              </span>
+            </label>
+          )}
           {error && <div className="login__error">{error}</div>}
-          <Button type="submit" disabled={busy}>
-            {busy ? 'Working…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+          <Button type="submit" disabled={busy || needsConsent}>
+            {busy ? 'Working…' : isSignup ? 'Create account' : 'Sign in'}
           </Button>
         </form>
 
         <div className="login__switch">
-          {mode === 'signin' ? (
+          {isSignup ? (
             <>
-              No account?{' '}
-              <button type="button" className="link-btn" onClick={() => setMode('signup')}>
-                Sign up
+              Already have an account?{' '}
+              <button type="button" className="link-btn" onClick={() => setMode('signin')}>
+                Sign in
               </button>
             </>
           ) : (
             <>
-              Already have one?{' '}
-              <button type="button" className="link-btn" onClick={() => setMode('signin')}>
-                Sign in
+              New here?{' '}
+              <button type="button" className="link-btn" onClick={() => setMode('signup')}>
+                Create an account
               </button>
             </>
           )}

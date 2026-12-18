@@ -27,8 +27,15 @@ export function Phases({ phases, onAdd, onEnd, onDelete }: Props) {
   const past = phases.filter((p) => p.endDate)
 
   function handleAdd() {
-    onAdd({ id: uid(), type, startDate, targetCalories, notes: notes || undefined })
+    const opt = phaseOpts.find((p) => p.id === type)!
+    // Guard against empty/zero input — fall back to the chosen phase's default.
+    const validKcal =
+      Number.isFinite(targetCalories) && targetCalories >= 1000 && targetCalories <= 6000
+        ? targetCalories
+        : opt.defaultKcal
+    onAdd({ id: uid(), type, startDate, targetCalories: validKcal, notes: notes || undefined })
     setNotes('')
+    setTargetCalories(opt.defaultKcal)
   }
 
   return (
@@ -95,13 +102,22 @@ export function Phases({ phases, onAdd, onEnd, onDelete }: Props) {
             <Field label="Start date">
               <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </Field>
-            <Field label="Target calories">
+            <Field label="Target calories" hint="Range 1000-6000. Leave default to use the phase preset.">
               <input
                 type="number"
-                value={targetCalories}
-                onChange={(e) => setTargetCalories(Number(e.target.value))}
+                value={targetCalories || ''}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  setTargetCalories(raw === '' ? 0 : Number(raw))
+                }}
+                onBlur={() => {
+                  if (!targetCalories || targetCalories < 1000) {
+                    setTargetCalories(phaseOpts.find((p) => p.id === type)!.defaultKcal)
+                  }
+                }}
                 min={1000}
                 max={6000}
+                placeholder={String(phaseOpts.find((p) => p.id === type)!.defaultKcal)}
               />
             </Field>
           </div>

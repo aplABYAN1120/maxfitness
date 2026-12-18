@@ -1,16 +1,17 @@
 import { motion } from 'framer-motion'
-import type { CalorieEntry, Phase, Supplement, Workout } from '../types'
+import type { BodyWeightEntry, CalorieEntry, Phase, Profile, Supplement, Workout } from '../types'
 import { daysBetween, formatDate, todayISO } from '../storage'
 import { Button, Card, Pill, StatCard, itemVariants } from './ui'
 import type { Tab } from './Nav'
 import { Insights } from './Insights'
 
 interface Props {
-  profile: { name: string; goal: string }
+  profile: Profile
   phases: Phase[]
   supplements: Supplement[]
   calories: CalorieEntry[]
   workouts: Workout[]
+  bodyWeights: BodyWeightEntry[]
   aiAvailable: boolean
   onJump: (t: Tab) => void
   onOpenSnap: () => void
@@ -23,6 +24,7 @@ export function Dashboard({
   supplements,
   calories,
   workouts,
+  bodyWeights,
   aiAvailable,
   onJump,
   onOpenSnap,
@@ -105,10 +107,12 @@ export function Dashboard({
 
       {aiAvailable && (
         <Insights
+          profile={profile}
           phases={phases}
           supplements={supplements}
           workouts={workouts}
           calories={calories}
+          bodyWeights={bodyWeights}
           getIdToken={getIdToken}
         />
       )}

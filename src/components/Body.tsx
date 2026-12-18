@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import type { BodyWeightEntry, WeightUnit } from '../types'
+import type { BodyWeightEntry, Profile, WeightUnit } from '../types'
 import { formatDate, todayISO, uid } from '../storage'
 import { Button, Card, EmptyState, Field, Pill, SectionHeader, StatCard, itemVariants } from './ui'
+import { bmi, bmiCategory, kgToLb, lbToKg } from '../lib/body'
 
 interface Props {
+  profile: Profile
+  setProfile: (p: Profile) => void
   entries: BodyWeightEntry[]
   onUpsert: (e: BodyWeightEntry) => void
   onDelete: (id: string) => void
@@ -12,19 +15,17 @@ interface Props {
   setUnit: (u: WeightUnit) => void
 }
 
-const KG_PER_LB = 0.45359237
+const MA_WINDOW = 7
 
-function lbToKg(lb: number) { return Math.round(lb * KG_PER_LB * 100) / 100 }
-function kgToLb(kg: number) { return Math.round((kg / KG_PER_LB) * 100) / 100 }
-
-export function Body({ entries, onUpsert, onDelete, unit, setUnit }: Props) {
+export function Body({ profile, setProfile, entries, onUpsert, onDelete, unit, setUnit }: Props) {
   const [date, setDate] = useState(todayISO())
   const [weight, setWeight] = useState<string>('')
   const [notes, setNotes] = useState('')
+  const [goalEdit, setGoalEdit] = useState<string>('')
+  const [goalOpen, setGoalOpen] = useState(false)
 
-  const sorted = [...entries].sort((a, b) => (a.date < b.date ? 1 : -1))
+  const sorted = useMemo(() => [...entries].sort((a, b) => (a.date < b.date ? 1 : -1)), [entries])
   const latest = sorted[0]
-  const oldest = sorted[sorted.length - 1]
   const last7 = sorted.slice(0, 7)
   const last30 = sorted.slice(0, 30)
 
@@ -64,11 +65,63 @@ export function Body({ entries, onUpsert, onDelete, unit, setUnit }: Props) {
     setNotes('')
   }
 
-  // Sparkline data
-  const recent = last30.slice().reverse()
-  const minKg = recent.length ? Math.min(...recent.map((e) => e.weightKg)) : 0
-  const maxKg = recent.length ? Math.max(...recent.map((e) => e.weightKg)) : 0
+  function saveGoalWeight() {
+    const num = Number(goalEdit)
+    if (!Number.isFinite(num) || num <= 0) {
+      setProfile({ ...profile, goalWeightKg: undefined })
+    } else {
+      const kg = unit === 'kg' ? num : lbToKg(num)
+      setProfile({ ...profile, goalWeightKg: kg })
+    }
+    setGoalOpen(false)
+    setGoalEdit('')
+  }
+
+  // Sparkline data — chronological order, oldest left
+  const recent = useMemo(() => last30.slice().reverse(), [last30])
+
+  // 7-day moving average aligned to recent[] indices
+  const movingAvg = useMemo(() => {
+    if (recent.length < 2) return [] as number[]
+    return recent.map((_, i) => {
+      const start = Math.max(0, i - (MA_WINDOW - 1))
+      const slice = recent.slice(start, i + 1)
+      const avg = slice.reduce((s, e) => s + e.weightKg, 0) / slice.length
+      return avg
+    })
+  }, [recent])
+
+  const goalKg = profile.goalWeightKg
+
+  // y-axis range — include goal weight if it fits
+  const dataPoints = recent.map((e) => e.weightKg)
+  if (goalKg && dataPoints.length) dataPoints.push(goalKg)
+  const minKg = dataPoints.length ? Math.min(...dataPoints) : 0
+  const maxKg = dataPoints.length ? Math.max(...dataPoints) : 0
   const range = Math.max(0.5, maxKg - minKg)
+
+  function plotY(kg: number): number {
+    return 30 - ((kg - minKg) / range) * 28
+  }
+
+  function plotX(i: number, count: number): number {
+    return count === 1 ? 50 : (i / (count - 1)) * 100
+  }
+
+  // BMI & goal-gap stats
+  const currentBmi = latest && profile.heightCm ? bmi(latest.weightKg, profile.heightCm) : 0
+  const bmiCat = bmiCategory(currentBmi)
+  const goalGapKg = latest && goalKg ? latest.weightKg - goalKg : null
+  const goalGapDisplay =
+    goalGapKg === null
+      ? '—'
+      : (() => {
+          const abs = Math.abs(goalGapKg)
+          const dir = goalGapKg > 0.5 ? 'to lose' : goalGapKg < -0.5 ? 'to gain' : 'at goal'
+          if (dir === 'at goal') return 'At goal'
+          const v = unit === 'kg' ? abs : kgToLb(abs)
+          return `${v.toFixed(1)} ${unit} ${dir}`
+        })()
 
   return (
     <>
@@ -103,6 +156,14 @@ export function Body({ entries, onUpsert, onDelete, unit, setUnit }: Props) {
           accent="accent"
         />
         <StatCard
+          label="BMI"
+          value={currentBmi > 0 ? currentBmi.toFixed(1) : '—'}
+          hint={currentBmi > 0 ? bmiCat : profile.heightCm ? 'log a weight' : 'add height in Settings'}
+          accent={
+            bmiCat === 'healthy' ? 'lime' : bmiCat === 'overweight' || bmiCat === 'underweight' ? 'amber' : bmiCat === 'obese' ? 'rose' : 'cyan'
+          }
+        />
+        <StatCard
           label="7-day change"
           value={displayDelta(week)}
           hint={last7.length >= 2 ? `from ${last7.length} entries` : 'need 2+ entries'}
@@ -113,12 +174,6 @@ export function Body({ entries, onUpsert, onDelete, unit, setUnit }: Props) {
           value={displayDelta(month)}
           hint={last30.length >= 2 ? `from ${last30.length} entries` : 'need 2+ entries'}
           accent={month !== null && month < 0 ? 'lime' : month !== null && month > 0 ? 'amber' : 'cyan'}
-        />
-        <StatCard
-          label="Total entries"
-          value={entries.length}
-          hint={oldest && entries.length > 1 ? `since ${formatDate(oldest.date)}` : '—'}
-          accent="amber"
         />
       </motion.div>
 
@@ -158,27 +213,90 @@ export function Body({ entries, onUpsert, onDelete, unit, setUnit }: Props) {
             <h3>Trend</h3>
             <Pill>{recent.length} pts</Pill>
           </div>
+
+          <div className="body__goal-row">
+            <div className="body__goal-label">
+              <span className="muted">Goal weight</span>
+              <strong>{goalKg ? display(goalKg) : 'not set'}</strong>
+            </div>
+            <div className="body__goal-gap muted">{goalGapDisplay}</div>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                setGoalEdit(goalKg ? (unit === 'kg' ? goalKg.toFixed(1) : kgToLb(goalKg).toFixed(1)) : '')
+                setGoalOpen((v) => !v)
+              }}
+            >
+              {goalKg ? 'Edit' : 'Set goal'}
+            </button>
+          </div>
+          {goalOpen && (
+            <div className="body__goal-edit">
+              <input
+                type="number"
+                step="0.1"
+                min={0}
+                max={500}
+                value={goalEdit}
+                onChange={(e) => setGoalEdit(e.target.value)}
+                placeholder={unit === 'kg' ? '72.0' : '158.0'}
+              />
+              <Button onClick={saveGoalWeight}>Save</Button>
+              {goalKg && (
+                <button type="button" className="link-btn link-btn--danger" onClick={() => { setGoalEdit(''); saveGoalWeight() }}>
+                  Clear
+                </button>
+              )}
+            </div>
+          )}
+
           {recent.length === 0 ? (
             <p className="card__lede">Log a weight today to start your trend.</p>
           ) : (
             <div className="sparkline">
               <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="sparkline__svg">
+                {goalKg && goalKg >= minKg && goalKg <= maxKg && (
+                  <line
+                    x1="0"
+                    y1={plotY(goalKg)}
+                    x2="100"
+                    y2={plotY(goalKg)}
+                    stroke="var(--accent-lime, #9bd450)"
+                    strokeWidth="0.6"
+                    strokeDasharray="2,2"
+                    vectorEffect="non-scaling-stroke"
+                    opacity="0.7"
+                  />
+                )}
                 <polyline
                   fill="none"
                   stroke="var(--accent)"
                   strokeWidth="1.5"
                   vectorEffect="non-scaling-stroke"
                   points={recent
-                    .map((e, i) => {
-                      const x = recent.length === 1 ? 50 : (i / (recent.length - 1)) * 100
-                      const y = 30 - ((e.weightKg - minKg) / range) * 28
-                      return `${x.toFixed(2)},${y.toFixed(2)}`
-                    })
+                    .map((e, i) => `${plotX(i, recent.length).toFixed(2)},${plotY(e.weightKg).toFixed(2)}`)
                     .join(' ')}
                 />
+                {movingAvg.length >= 2 && (
+                  <polyline
+                    fill="none"
+                    stroke="var(--accent-cyan, #6dd1e6)"
+                    strokeWidth="1"
+                    vectorEffect="non-scaling-stroke"
+                    strokeDasharray="3,2"
+                    points={movingAvg
+                      .map((v, i) => `${plotX(i, recent.length).toFixed(2)},${plotY(v).toFixed(2)}`)
+                      .join(' ')}
+                  />
+                )}
               </svg>
               <div className="sparkline__labels">
                 <span className="muted">{display(minKg)}</span>
+                <span className="muted">
+                  <span className="sparkline__legend-dot" style={{ background: 'var(--accent)' }} /> daily
+                  <span className="sparkline__legend-dot sparkline__legend-dot--ma" style={{ background: 'var(--accent-cyan, #6dd1e6)' }} /> 7-day avg
+                </span>
                 <span className="muted">{display(maxKg)}</span>
               </div>
             </div>
