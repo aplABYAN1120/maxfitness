@@ -4,6 +4,7 @@ import { daysBetween, formatDate, todayISO } from '../storage'
 import { Button, Card, Pill, StatCard, itemVariants } from './ui'
 import type { Tab } from './Nav'
 import { Insights } from './Insights'
+import { Icon } from './Icon'
 
 interface Props {
   profile: Profile
@@ -43,7 +44,7 @@ export function Dashboard({
       <motion.div className="hero" variants={itemVariants}>
         <div className="hero__copy">
           <span className="hero__eyebrow">
-            <span className="hero__dot" /> Live workspace
+            <span className="hero__dot" /> {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
           </span>
           <h1>
             {greeting()}{profile.name ? `, ${profile.name}` : ''}.
@@ -56,7 +57,7 @@ export function Dashboard({
           <div className="hero__cta">
             <Button onClick={() => onJump('plan')}>Generate today's workout</Button>
             <Button variant="ghost" onClick={onOpenSnap}>
-              <span aria-hidden="true">📷</span> Snap a meal
+              <Icon name="camera" size={18} /> Snap a meal
             </Button>
             <Button variant="ghost" onClick={() => onJump('phases')}>
               {activePhase ? 'Manage phase' : 'Start a phase'}

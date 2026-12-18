@@ -126,12 +126,12 @@ export function Planner({
         title="Workout planner"
         subtitle={
           aiAvailable
-            ? 'Gemini designs each session using your phase, recent workouts, and supplements.'
-            : 'Configure split, equipment, intensity, and duration. Every request is logged.'
+            ? 'Each session is built from your phase, recent workouts, and supplements.'
+            : 'Choose your split, equipment, intensity, and time.'
         }
         actions={
           <Pill tone={aiAvailable ? 'accent' : 'neutral'}>
-            {aiAvailable ? 'AI on' : 'Algorithmic'}
+            {aiAvailable ? 'AI' : 'Offline mode'}
           </Pill>
         }
       />
@@ -173,7 +173,7 @@ export function Planner({
             </Field>
 
             <Field label="Intensity">
-              <div className="chips chips--small">
+              <div className="chips chips--small chips--options">
                 {intensityOpts.map((o) => (
                   <button
                     key={o.id}
@@ -214,7 +214,7 @@ export function Planner({
 
           <div className="planner__actions">
             <Button onClick={handleGenerate} disabled={generating}>
-              {generating ? (aiAvailable ? 'Gemini is designing…' : 'Generating…') : output ? 'Regenerate' : 'Generate workout'}
+              {generating ? (aiAvailable ? 'Building your session…' : 'Generating…') : output ? 'Regenerate' : 'Generate workout'}
             </Button>
             {lastUsage && (
               <span className="muted planner__usage">
@@ -284,8 +284,8 @@ export function Planner({
               title={aiAvailable ? 'Ready when you are' : 'No workout yet'}
               description={
                 aiAvailable
-                  ? 'Configure on the left and hit Generate. Gemini will build something tailored to your data.'
-                  : 'Configure on the left and hit Generate. Every request is logged so you can review what was suggested.'
+                  ? 'Pick your options and tap Generate. You\'ll get a session built around your phase and recent training.'
+                  : 'Pick your options and tap Generate to build today\'s session.'
               }
             />
           )}

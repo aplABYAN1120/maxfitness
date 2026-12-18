@@ -270,7 +270,7 @@ export function Admin({ getIdToken, adminEmail }: Props) {
       <motion.div variants={itemVariants}>
         <Card>
           {errors.length === 0 ? (
-            <p className="muted">No errors recorded. 👌</p>
+            <p className="muted">No errors recorded.</p>
           ) : (
             <ul className="admin-errors">
               {errors.map((e, i) => (

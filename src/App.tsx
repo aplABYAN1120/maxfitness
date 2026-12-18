@@ -17,6 +17,7 @@ import type {
   Workout,
 } from './types'
 import { Nav, type Tab } from './components/Nav'
+import { BottomNav } from './components/BottomNav'
 import { Dashboard } from './components/Dashboard'
 import { Planner } from './components/Planner'
 import { History } from './components/History'
@@ -83,19 +84,21 @@ function App() {
   const [weightUnit, setWeightUnit] = useLocalStorage<WeightUnit>('weightUnit', 'lb')
   const [backendStatus, setBackendStatus] = useState<{ ok: boolean }>({ ok: false })
   const [snapOpen, setSnapOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
 
   // Android back button: go back to Dashboard, then exit the app.
   useEffect(() => {
     if (!isNative) return
     const sub = CapApp.addListener('backButton', () => {
       if (snapOpen) setSnapOpen(false)
+      else if (moreOpen) setMoreOpen(false)
       else if (tab !== 'dashboard') setTab('dashboard')
       else void CapApp.exitApp()
     })
     return () => {
       void sub.then((h) => h.remove())
     }
-  }, [tab, snapOpen])
+  }, [tab, snapOpen, moreOpen])
 
   // Cloud sync: on sign-in pull/merge this account's data; on sign-out stop.
   useEffect(() => {
@@ -436,12 +439,14 @@ function App() {
                   onClearAll={clearAllData}
                   onExport={exportAll}
                   onImport={importAll}
+                  isAdmin={adminCheck.isAdmin}
                 />
               )}
             </motion.section>
           </AnimatePresence>
         </div>
       </main>
+      <BottomNav tab={tab} setTab={setTab} isAdmin={adminCheck.isAdmin} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />
       <SnapMeal
         open={snapOpen}
         onClose={() => setSnapOpen(false)}

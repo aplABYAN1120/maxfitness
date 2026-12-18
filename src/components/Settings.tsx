@@ -35,6 +35,8 @@ interface Props {
   onClearAll: () => void
   onExport: () => void
   onImport: (file: File) => Promise<void>
+  /** Owner-only panels (system status, token costs). */
+  isAdmin?: boolean
 }
 
 export function Settings({
@@ -47,6 +49,7 @@ export function Settings({
   onClearAll,
   onExport,
   onImport,
+  isAdmin = false,
 }: Props) {
   const [confirm, setConfirm] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -95,7 +98,7 @@ export function Settings({
     <>
       <SectionHeader
         title="Settings"
-        subtitle="Account, AI usage, and data."
+        subtitle="Account, reminders, and your data."
       />
 
       <motion.div className="grid grid--two" variants={itemVariants}>
@@ -198,6 +201,7 @@ export function Settings({
           </Card>
         )}
 
+        {isAdmin && (
         <Card>
           <div className="card__header">
             <h3>System status</h3>
@@ -220,8 +224,10 @@ export function Settings({
             All AI runs server-side. Your account never sees the API key.
           </p>
         </Card>
+        )}
       </motion.div>
 
+      {isAdmin && (<>
       <SectionHeader title="AI usage" subtitle="Tokens and estimated cost since last reset." />
       <motion.div variants={itemVariants}>
         <Card>
@@ -260,6 +266,7 @@ export function Settings({
           </div>
         </Card>
       </motion.div>
+      </>)}
 
       <SectionHeader title="Data" subtitle="Export everything, or restore from a backup." />
       <motion.div variants={itemVariants}>
@@ -268,8 +275,7 @@ export function Settings({
             <h3>Export & import</h3>
           </div>
           <p className="card__lede">
-            Download a JSON snapshot of all your local data — phases, workouts, supplements, calories, body weight, request log, and Coach chat. Restore it on any device.
-          </p>
+            Save a copy of all your workouts, meals, body weight, and coach chats. You can restore it on any device.</p>
           <div className="card__footer">
             <Button onClick={onExport}>Download backup</Button>
             <label className="btn btn--ghost" style={{ cursor: importing ? 'not-allowed' : 'pointer', opacity: importing ? 0.5 : 1 }}>

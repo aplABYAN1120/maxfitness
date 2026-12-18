@@ -3262,3 +3262,278 @@
   height: 100%;
   min-height: 44px;
 }
+
+/* =====================================================================
+   Phone app polish (2026-12-18)
+   Bottom tab bar + More sheet on small screens, calmer header,
+   tap feedback, option rows. Desktop keeps the top tabs.
+   ===================================================================== */
+
+.bottom-nav,
+.sheet,
+.sheet-scrim {
+  display: none;
+}
+
+/* No grey flash on tap; no 300ms delay. */
+button,
+a,
+.chip,
+.card {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@media (max-width: 720px) {
+  /* Header: brand + settings only; navigation moves to the bottom bar. */
+  .nav__tabs {
+    display: none;
+  }
+  .nav__inner {
+    justify-content: space-between;
+    padding: 10px 16px;
+  }
+  .nav__brand {
+    font-size: 20px;
+  }
+
+  .main {
+    padding-bottom: calc(96px + var(--safe-bottom));
+  }
+
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    padding: 6px max(8px, var(--safe-left)) calc(6px + var(--safe-bottom)) max(8px, var(--safe-right));
+    background: var(--bar-bg);
+    backdrop-filter: saturate(1.4) blur(16px);
+    -webkit-backdrop-filter: saturate(1.4) blur(16px);
+    border-top: 1px solid var(--border);
+  }
+
+  .bottom-nav__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 56px; /* 48dp+ touch target */
+    border: 0;
+    background: none;
+    color: var(--text-mute);
+    font: inherit;
+    cursor: pointer;
+    transition: color 0.18s ease-out;
+  }
+
+  .bottom-nav__icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 30px;
+    border-radius: 999px;
+    transition: transform 0.12s ease-out;
+  }
+  .bottom-nav__icon svg {
+    position: relative;
+    z-index: 1;
+  }
+  .bottom-nav__item:active .bottom-nav__icon {
+    transform: scale(0.92);
+  }
+
+  .bottom-nav__pill {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px rgba(31, 92, 64, 0.14);
+  }
+
+  .bottom-nav__label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .bottom-nav__item.is-active {
+    color: var(--accent);
+  }
+
+  /* ---- More sheet ---- */
+  .sheet-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: var(--scrim);
+  }
+
+  .sheet {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 80;
+    padding: 8px 16px calc(20px + var(--safe-bottom));
+    background: var(--surface-hi);
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -12px 40px -12px rgba(20, 24, 15, 0.35);
+    touch-action: none;
+  }
+
+  .sheet__grabber {
+    width: 40px;
+    height: 5px;
+    margin: 4px auto 10px;
+    border-radius: 999px;
+    background: var(--border-hi);
+  }
+
+  .sheet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .sheet__head h2 {
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 400;
+  }
+
+  .sheet__close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--inset);
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+
+  .sheet__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .sheet__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 12px;
+    text-align: left;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    transition: transform 0.1s ease-out, border-color 0.18s;
+  }
+  .sheet__item:active {
+    transform: scale(0.97);
+  }
+  .sheet__item.is-active {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+  }
+
+  .sheet__item-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .sheet__item-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .sheet__item-text strong {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .sheet__item-text span {
+    font-size: 12px;
+    color: var(--text-mute);
+  }
+
+  /* Web install banner sits above the tab bar. */
+  .install-prompt {
+    bottom: calc(80px + var(--safe-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav__icon,
+  .sheet__item {
+    transition: none;
+  }
+  .bottom-nav__item:active .bottom-nav__icon,
+  .sheet__item:active {
+    transform: none;
+  }
+}
+
+/* ---- Option rows (Plan → Intensity): label left, detail right, never cramped ---- */
+.chips--options {
+  grid-template-columns: 1fr;
+}
+.chips--options .chip {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+.chips--options .chip span {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Section header actions: on phones, the action sits under the title at full
+   width instead of squeezing the title (e.g. Food → "Snap a meal"). */
+.section-actions .btn {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .section-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .section-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* Card action rows: buttons never wrap mid-label; on phones they share the row evenly. */
+.card__footer {
+  flex-wrap: wrap;
+}
+.card__footer .btn {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .card__footer .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

@@ -5,6 +5,7 @@ import { analyzeMeal, parseMealText, type MealAnalysis, type UsageInfo } from '.
 import { processMealImage, type ProcessedImage } from '../lib/image'
 import { todayISO, uid } from '../storage'
 import { Button, Field, Pill } from './ui'
+import { Icon } from './Icon'
 
 interface Props {
   open: boolean
@@ -170,14 +171,14 @@ export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Prop
                   className={`snap__tab ${mode === 'photo' ? 'is-active' : ''}`}
                   onClick={() => setMode('photo')}
                 >
-                  📷 Photo
+                  <Icon name="camera" size={16} /> Photo
                 </button>
                 <button
                   type="button"
                   className={`snap__tab ${mode === 'text' ? 'is-active' : ''}`}
                   onClick={() => setMode('text')}
                 >
-                  ✍️ Text
+                  <Icon name="pen" size={16} /> Text
                 </button>
               </div>
             )}
@@ -204,9 +205,9 @@ export function SnapMeal({ open, onClose, onAdd, recordUsage, getIdToken }: Prop
                     style={{ display: 'none' }}
                   />
                   <div className="snap__pick-buttons">
-                    <Button onClick={() => cameraInputRef.current?.click()}>📷 Take photo</Button>
+                    <Button onClick={() => cameraInputRef.current?.click()}><Icon name="camera" size={18} /> Take photo</Button>
                     <Button variant="ghost" onClick={() => fileInputRef.current?.click()}>
-                      🖼️ Choose from gallery
+                      <Icon name="image" size={18} /> Choose from gallery
                     </Button>
                   </div>
                 </div>

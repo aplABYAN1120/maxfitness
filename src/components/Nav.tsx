@@ -26,7 +26,7 @@ export const tabs: { id: Tab; label: string }[] = [
 ]
 
 export function Nav({ tab, setTab, isAdmin }: { tab: Tab; setTab: (t: Tab) => void; isAdmin?: boolean }) {
-  const visibleTabs = isAdmin ? [...tabs, { id: 'admin' as Tab, label: '⚡ Admin' }] : tabs
+  const visibleTabs = isAdmin ? [...tabs, { id: 'admin' as Tab, label: 'Admin' }] : tabs
   return (
     <header className="nav">
       <div className="nav__inner">

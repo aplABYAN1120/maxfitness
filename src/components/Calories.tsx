@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import type { CalorieEntry, Meal, Phase } from '../types'
 import { formatDate, todayISO, uid } from '../storage'
 import { Button, Card, EmptyState, Field, Pill, SectionHeader, StatCard, itemVariants } from './ui'
+import { Icon } from './Icon'
 
 interface Props {
   entries: CalorieEntry[]
@@ -58,7 +59,7 @@ export function Calories({
         subtitle="One entry per day. Snap a meal to add to today, or log totals manually."
         actions={
           <Button onClick={onOpenSnap}>
-            <span aria-hidden="true">📷</span> Snap a meal
+            <Icon name="camera" size={18} /> Snap a meal
           </Button>
         }
       />
@@ -101,7 +102,7 @@ export function Calories({
                     {m.thumbnailDataUrl ? (
                       <img src={m.thumbnailDataUrl} alt="" className="meal-item__thumb" />
                     ) : (
-                      <div className="meal-item__thumb meal-item__thumb--placeholder" aria-hidden="true">🍽</div>
+                      <div className="meal-item__thumb meal-item__thumb--placeholder" aria-hidden="true"><Icon name="food" size={20} /></div>
                     )}
                     <div className="meal-item__body">
                       <strong>{m.name}</strong>

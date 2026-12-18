@@ -44,7 +44,6 @@ export function Coach({
   workouts,
   calories,
   bodyWeights,
-  onJump,
   recordUsage,
   getIdToken,
 }: Props) {
@@ -62,11 +61,11 @@ export function Coach({
   if (!aiAvailable) {
     return (
       <>
-        <SectionHeader title="AI Coach" subtitle="Talk to Gemini about your training and nutrition." />
+        <SectionHeader title="AI Coach" subtitle="Ask anything about your training and nutrition." />
         <EmptyState
-          title="AI is offline"
-          description="The backend isn't reachable or isn't configured. The Coach uses the server-side Gemini integration — no key from you needed. Check that the backend is running."
-          action={<Button onClick={() => onJump('settings')}>Open settings</Button>}
+          title="Coach is offline"
+          description="We can't reach the coach right now. Check your internet connection and try again in a moment."
+          action={<Button onClick={() => window.location.reload()}>Try again</Button>}
         />
       </>
     )
@@ -116,7 +115,7 @@ export function Coach({
     <>
       <SectionHeader
         title="AI Coach"
-        subtitle="Gemini has access to your phase, supplements, recent workouts, and calorie log."
+        subtitle="Your coach knows your phase, supplements, recent workouts, and calories."
         actions={
           messages.length > 0 ? (
             <Button variant="ghost" onClick={() => setMessages([])}>Clear chat</Button>
