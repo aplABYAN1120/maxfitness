@@ -6,15 +6,15 @@
 
 :root {
   /* --- ground & surfaces (0 = page canvas, 3 = highest) --- */
-  --bg-0: #e9ece7;
-  --bg-1: #eef1ec;
-  --bg-2: #f6f8f4;
+  --bg-0: #f3f4f0;
+  --bg-1: #f7f8f5;
+  --bg-2: #ffffff;
   --bg-3: #ffffff;
 
-  --surface: #f6f8f4;
+  --surface: #ffffff;
   --surface-hi: #ffffff;
-  --border: #cdd4c9;
-  --border-hi: #b3bdaf;
+  --border: #e2e5df;
+  --border-hi: #c9cfc5;
 
   /* washes — subtle ink-on-paper fills, replaces the old white-on-black ones */
   --wash-1: rgba(20, 24, 15, 0.022);
@@ -23,7 +23,7 @@
   --inset: rgba(20, 24, 15, 0.05);
 
   /* fixed chrome (nav, bottom bar, modals) — opaque enough to read over content */
-  --bar-bg: rgba(238, 241, 236, 0.92);
+  --bar-bg: rgba(255, 255, 255, 0.94);
   --scrim: rgba(20, 24, 15, 0.42);
 
   /* --- ink --- */
@@ -45,7 +45,7 @@
   --amber: #a2542e; /* warning / nutrition */
 
   /* --- depth: hairline + one soft shadow, nothing else --- */
-  --shadow-1: 0 1px 2px rgba(20, 24, 15, 0.04), 0 2px 8px rgba(20, 24, 15, 0.05);
+  --shadow-1: 0 1px 2px rgba(20, 24, 15, 0.04), 0 8px 24px -12px rgba(20, 24, 15, 0.12);
   --shadow-2: 0 2px 6px rgba(20, 24, 15, 0.06), 0 16px 32px -12px rgba(20, 24, 15, 0.14);
 
   /* focus rings replace the old orange glows — same token names, new meaning */
@@ -57,13 +57,13 @@
   --safe-left: env(safe-area-inset-left);
   --safe-right: env(safe-area-inset-right);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
 
   /* --- type --- */
-  --sans: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --display: 'Source Serif 4', Constantia, Georgia, 'Times New Roman', serif;
+  --sans: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --display: var(--sans);
   --mono: ui-monospace, 'JetBrains Mono', Consolas, monospace;
 
   /* --- motion: soft and short --- */
@@ -100,10 +100,7 @@ body {
 
 body {
   /* one barely-there vertical tint so the page reads as paper, not as flat #fff */
-  background:
-    linear-gradient(180deg, #eef1ec 0%, var(--bg-0) 420px) no-repeat,
-    var(--bg-0);
-  background-attachment: fixed;
+  background: var(--bg-0);
   min-height: 100vh;
 }
 
@@ -127,21 +124,22 @@ h4 {
   font-family: var(--display);
   color: var(--text);
   margin: 0;
-  letter-spacing: -0.015em;
-  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-weight: 650;
 }
 
 h1 {
-  font-size: clamp(32px, 5vw, 52px);
+  font-size: clamp(30px, 5vw, 48px);
   line-height: 1.08;
-  font-weight: 400;
-  letter-spacing: -0.022em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
 
 h2 {
-  font-size: clamp(22px, 2.4vw, 28px);
+  font-size: clamp(21px, 2.4vw, 26px);
   line-height: 1.2;
-  font-weight: 400;
+  font-weight: 650;
+  letter-spacing: -0.025em;
 }
 
 h3 {
@@ -261,4 +259,10 @@ textarea {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Numbers line up in tables, timers and stats */
+body {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'ss01';
 }

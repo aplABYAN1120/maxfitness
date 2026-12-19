@@ -28,6 +28,11 @@ for (let i = 0; i < 10; i++) {
 const bodyWeights = Array.from({ length: 24 }, (_, i) => ({ id: 'b' + i, date: day(i * 1.5 | 0), weightKg: +(78 + i * 0.055 + (rnd() - 0.5) * 0.6).toFixed(2) }))
 const kcal = [2210, 2340, 2185, 2420, 2265, 2050, 2390, 2295, 2160, 2480, 2240, 2310, 2120, 2275, 2365, 2195, 2330, 2250, 2410, 2140, 2285]
 const calories = kcal.map((c, i) => ({ id: 'c' + i, date: day(i), calories: c, protein: 150 + (i * 7) % 25, carbs: 200 + (i * 13) % 50, fat: 62 + (i * 5) % 15 }))
+// Today: two real meals so far, so the home screen shows a day in progress
+calories[0] = { id: 'c0', date: day(0), calories: 1240, protein: 96, carbs: 118, fat: 38, meals: [
+  { id: 'm1', date: day(0), ts: day(0) + 'T13:05:00.000Z', name: 'Greek yogurt, granola and berries', calories: 420, protein: 32, carbs: 54, fat: 9, source: 'photo' },
+  { id: 'm2', date: day(0), ts: day(0) + 'T17:40:00.000Z', name: 'Chicken burrito bowl', calories: 820, protein: 64, carbs: 64, fat: 29, source: 'photo' },
+] }
 const data = {
   'maxfit:profile': { name: 'Alex', goal: 'Build muscle', sex: 'male', birthDate: '2003-06-01', heightCm: 178, startWeightKg: 79.5, goalWeightKg: 75, activityLevel: 'moderate', onboardedAt: '2026-11-10T00:00:00.000Z' },
   'maxfit:workouts': workouts.reverse(), 'maxfit:bodyWeights': bodyWeights, 'maxfit:calories': calories,
@@ -44,6 +49,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const go = async (label) => { await page.evaluate((l) => [...document.querySelectorAll('button')].find((b) => b.innerText.trim() === l)?.click(), label); await wait(1200); await page.evaluate(() => window.scrollTo(0, 0)); await wait(300) }
 const shot = async (name) => { await page.screenshot({ path: `${OUT}/${name}.webp`, type: "webp", quality: 82 }); console.log('shot', name) }
 
+await page.evaluate(() => window.scrollTo(0, 0)); await wait(800); await shot('app-home')
 await go('Progress'); await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.innerText.startsWith('Bench Press'))?.click()); await wait(1200); await page.evaluate(() => window.scrollTo(0, 0)); await shot('app-progress')
 await go('Calories'); await shot('app-food')
 await go('History'); await wait(400)

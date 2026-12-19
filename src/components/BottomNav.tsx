@@ -29,9 +29,10 @@ interface Props {
   isAdmin?: boolean
   moreOpen: boolean
   setMoreOpen: (open: boolean) => void
+  onSnap?: () => void
 }
 
-export function BottomNav({ tab, setTab, isAdmin, moreOpen, setMoreOpen }: Props) {
+export function BottomNav({ tab, setTab, isAdmin, moreOpen, setMoreOpen, onSnap }: Props) {
   const secondary = isAdmin
     ? [...SECONDARY, { id: 'admin' as Tab, label: 'Admin', hint: 'Owner tools', icon: 'shield' as IconName }]
     : SECONDARY
@@ -94,6 +95,19 @@ export function BottomNav({ tab, setTab, isAdmin, moreOpen, setMoreOpen }: Props
           <span className="bottom-nav__label">More</span>
         </button>
       </nav>
+      {onSnap && (
+        <button
+          type="button"
+          className="bottom-fab"
+          aria-label="Log a meal"
+          onClick={() => {
+            tapHaptic()
+            onSnap()
+          }}
+        >
+          <Icon name="camera" size={26} />
+        </button>
+      )}
 
       <AnimatePresence>
         {moreOpen && (

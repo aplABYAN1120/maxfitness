@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import type { BodyWeightEntry, CalorieEntry, Phase, Profile, Supplement, Workout } from '../types'
-import { daysBetween, formatDate, todayISO } from '../storage'
-import { Button, Card, Pill, StatCard, itemVariants } from './ui'
+import { daysBetween, todayISO } from '../storage'
+import { Button, Card, itemVariants } from './ui'
 import type { Tab } from './Nav'
 import { Insights } from './Insights'
 import { Icon } from './Icon'
@@ -16,8 +16,12 @@ interface Props {
   aiAvailable: boolean
   onJump: (t: Tab) => void
   onOpenSnap: () => void
+  onStartWorkout?: (w: Workout) => void
   getIdToken?: () => Promise<string | null>
 }
+
+const iso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export function Dashboard({
   profile,
@@ -29,15 +33,79 @@ export function Dashboard({
   aiAvailable,
   onJump,
   onOpenSnap,
+  onStartWorkout,
   getIdToken,
 }: Props) {
+  const today = todayISO()
   const activePhase = phases.find((p) => !p.endDate)
-  const todayLog = calories.find((c) => c.date === todayISO())
-  const activeSupps = supplements.filter((s) => s.active)
-  const lastWorkout = workouts[0]
+  const todayLog = calories.find((c) => c.date === today)
+  const lastDone = workouts.find((w) => w.session)
+  const plannedToday = workouts.find((w) => w.date === today && !w.session)
+  const trainedToday = workouts.some((w) => w.date === today && w.session)
+  const streak = currentStreak({ workouts, calories })
+
+  // Today's numbers
   const target = activePhase?.targetCalories ?? 0
-  const intake = todayLog?.calories ?? 0
-  const intakePct = target > 0 ? Math.min(100, Math.round((intake / target) * 100)) : 0
+  const eaten = todayLog?.calories ?? 0
+  const left = target - eaten
+  const latestKg =
+    [...bodyWeights].sort((a, b) => b.date.localeCompare(a.date))[0]?.weightKg ?? profile.startWeightKg ?? 0
+  // Simple, defensible targets: ~1.8 g/kg protein, 25% of calories from fat, rest carbs.
+  const proteinT = latestKg ? Math.round(latestKg * 1.8) : 0
+  const fatT = target ? Math.round((target * 0.25) / 9) : 0
+  const carbT = target ? Math.max(0, Math.round((target - proteinT * 4 - fatT * 9) / 4)) : 0
+  const macros = [
+    { key: 'protein', label: 'Protein', v: todayLog?.protein ?? 0, t: proteinT },
+    { key: 'carbs', label: 'Carbs', v: todayLog?.carbs ?? 0, t: carbT },
+    { key: 'fat', label: 'Fat', v: todayLog?.fat ?? 0, t: fatT },
+  ]
+
+  // This week, Monday first
+  const now = new Date()
+  const monday = new Date(now)
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7))
+  const trainedDays = new Set(workouts.filter((w) => w.session).map((w) => w.date))
+  const fedDays = new Set(calories.map((c) => c.date))
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday)
+    d.setDate(monday.getDate() + i)
+    const key = iso(d)
+    return {
+      key,
+      dow: d.toLocaleDateString(undefined, { weekday: 'narrow' }),
+      num: d.getDate(),
+      trained: trainedDays.has(key),
+      fed: fedDays.has(key),
+      isToday: key === today,
+      future: key > today,
+    }
+  })
+
+  // Recent activity: workouts + meals, newest first
+  type Row = { id: string; when: string; title: string; sub: string; kind: 'workout' | 'meal' }
+  const rows: Row[] = [
+    ...workouts
+      .filter((w) => w.session)
+      .slice(0, 4)
+      .map((w) => ({
+        id: w.id,
+        when: w.session?.finishedAt ?? w.date,
+        title: w.name,
+        sub: `${w.session?.setsDone ?? 0} sets · ${w.exercises.length} exercises`,
+        kind: 'workout' as const,
+      })),
+    ...calories
+      .flatMap((c) => c.meals ?? [])
+      .map((m) => ({
+        id: m.id,
+        when: m.ts,
+        title: m.name,
+        sub: `${m.calories} kcal · ${m.protein}g protein`,
+        kind: 'meal' as const,
+      })),
+  ]
+    .sort((a, b) => b.when.localeCompare(a.when))
+    .slice(0, 4)
 
   // First-run checklist: the three things that make the app useful. Hidden once all are done.
   const steps = [
@@ -46,76 +114,122 @@ export function Dashboard({
     { done: calories.length > 0, label: 'Log a meal', hint: 'Snap a photo and the AI estimates calories and protein.', action: onOpenSnap, cta: 'Snap' },
   ]
   const doneCount = steps.filter((x) => x.done).length
-  const isNew = workouts.length === 0 && calories.length === 0
   const hasData = workouts.length + calories.length >= 3
+  const ago = (d: string) => {
+    const n = daysBetween(d)
+    return n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`
+  }
 
   return (
-    <>
-      <motion.div className="hero" variants={itemVariants}>
-        <div className="hero__copy">
-          <span className="hero__eyebrow">
-            <span className="hero__dot" /> {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
-          </span>
-          <h1>
-            {greeting()}{profile.name ? `, ${profile.name}` : ''}.
-          </h1>
-          <p className="hero__lead">
-            {lastWorkout
-              ? `Last session: ${lastWorkout.name}, ${daysBetween(lastWorkout.date) === 0 ? 'today' : daysBetween(lastWorkout.date) === 1 ? 'yesterday' : `${daysBetween(lastWorkout.date)} days ago`}.`
-              : "Let's get your first workout in."}
+    <div className="home">
+      <motion.header className="home__head" variants={itemVariants}>
+        <div>
+          <p className="home__date">
+            {now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
-          <div className="hero__cta">
-            <Button onClick={() => onJump('plan')}>Generate today's workout</Button>
-            <Button variant="ghost" onClick={onOpenSnap}>
-              <Icon name="camera" size={18} /> Snap a meal
-            </Button>
-            <Button variant="ghost" onClick={() => onJump('phases')}>
-              {activePhase ? 'Manage phase' : 'Start a phase'}
-            </Button>
-          </div>
+          <h1 className="home__hello">{profile.name ? `Hi, ${profile.name}` : 'Today'}</h1>
         </div>
-        {(activePhase || intake > 0) && (
-        <motion.div className="hero__panel" variants={itemVariants}>
-          <div className="hero__panel-row">
-            <span className="hero__panel-label">Phase</span>
-            {activePhase ? (
-              <Pill tone={activePhase.type === 'cutting' ? 'rose' : activePhase.type === 'bulking' ? 'lime' : 'cyan'}>
-                {activePhase.type}
-              </Pill>
-            ) : (
-              <Pill>none</Pill>
-            )}
-          </div>
-          <div className="hero__panel-row">
-            <span className="hero__panel-label">Day</span>
-            <span className="hero__panel-value">
-              {activePhase ? `${daysBetween(activePhase.startDate)}` : '—'}
-            </span>
-          </div>
-          <div className="hero__panel-row">
-            <span className="hero__panel-label">Target kcal</span>
-            <span className="hero__panel-value">
-              {target ? target.toLocaleString() : '—'}
-            </span>
-          </div>
-          <div className="hero__panel-row">
-            <span className="hero__panel-label">Today</span>
-            <span className="hero__panel-value">
-              {intake ? `${intake.toLocaleString()} kcal` : 'not logged'}
-            </span>
-          </div>
-          {target > 0 && (
-            <div className="hero__progress" aria-label={`${intakePct}% of daily target`}>
-              <motion.span
-                className="hero__progress-fill"
-                initial={{ width: 0 }}
-                animate={{ width: `${intakePct}%` }}
-                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-              />
+        <span className={`home__streak ${streak ? '' : 'is-zero'}`} title="Days in a row with a workout or meal logged">
+          <Icon name="flame" size={16} />
+          {streak}
+        </span>
+      </motion.header>
+
+      <motion.ol className="week" variants={itemVariants} aria-label="This week">
+        {week.map((d) => (
+          <li
+            key={d.key}
+            className={`week__day ${d.isToday ? 'is-today' : ''} ${d.future ? 'is-future' : ''}`}
+            aria-label={`${d.key}${d.trained ? ', trained' : ''}${d.fed ? ', food logged' : ''}`}
+          >
+            <span className="week__dow">{d.dow}</span>
+            <span className={`week__num ${d.trained ? 'is-trained' : d.fed ? 'is-fed' : ''}`}>{d.num}</span>
+          </li>
+        ))}
+      </motion.ol>
+
+      <motion.div variants={itemVariants}>
+        <Card className="today">
+          {target > 0 ? (
+            <div className="today__kcal">
+              <div>
+                <p className="today__big">
+                  {Math.abs(left).toLocaleString()}
+                </p>
+                <p className="today__label">{left >= 0 ? 'Calories left' : 'Calories over'}</p>
+                <p className="today__sub">
+                  {eaten.toLocaleString()} eaten · {target.toLocaleString()} goal
+                </p>
+              </div>
+              <Ring value={eaten} max={target} over={left < 0}>
+                <Icon name="flame" size={22} />
+              </Ring>
+            </div>
+          ) : (
+            <div className="today__kcal">
+              <div>
+                <p className="today__label">No calorie goal yet</p>
+                <p className="today__sub">Start a cut, bulk or maintenance phase to get a daily number.</p>
+              </div>
+              <Button variant="ghost" onClick={() => onJump('phases')}>Set goal</Button>
             </div>
           )}
-        </motion.div>
-        )}
+          <div className="macros">
+            {macros.map((m) => (
+              <div key={m.key} className={`macro macro--${m.key}`}>
+                <p className="macro__val">
+                  {Math.round(m.v)}
+                  {m.t > 0 && <span>/{m.t}g</span>}
+                </p>
+                <p className="macro__label">{m.label}</p>
+                <div className="macro__bar" aria-hidden="true">
+                  <span style={{ width: `${m.t ? Math.min(100, (m.v / m.t) * 100) : 0}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <button type="button" className="today__snap" onClick={onOpenSnap}>
+            <Icon name="camera" size={18} /> Log a meal
+          </button>
+        </Card>
+      </motion.div>
+
+      <motion.div variants={itemVariants}>
+        <Card className="train">
+          <div className="train__icon" aria-hidden="true">
+            <Icon name={trainedToday ? 'check' : 'dumbbell'} size={22} />
+          </div>
+          <div className="train__text">
+            {trainedToday ? (
+              <>
+                <p className="train__title">Trained today</p>
+                <p className="train__sub">Nice. Log your food and recover.</p>
+              </>
+            ) : plannedToday ? (
+              <>
+                <p className="train__title">{plannedToday.name}</p>
+                <p className="train__sub">
+                  {plannedToday.exercises.length} exercises · about {plannedToday.duration} min
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="train__title">Today's workout</p>
+                <p className="train__sub">
+                  {lastDone ? `Last: ${lastDone.name}, ${ago(lastDone.date)}` : 'Nothing logged yet'}
+                </p>
+              </>
+            )}
+          </div>
+          {!trainedToday &&
+            (plannedToday && onStartWorkout ? (
+              <Button onClick={() => onStartWorkout(plannedToday)}>
+                <Icon name="play" size={14} /> Start
+              </Button>
+            ) : (
+              <Button onClick={() => onJump('plan')}>Build</Button>
+            ))}
+        </Card>
       </motion.div>
 
       {doneCount < steps.length && (
@@ -156,100 +270,60 @@ export function Dashboard({
         />
       )}
 
-      {!isNew && (
-      <motion.div className="grid grid--stats" variants={itemVariants}>
-        <StatCard
-          label="Streak"
-          value={`${currentStreak({ workouts, calories })} ${currentStreak({ workouts, calories }) === 1 ? 'day' : 'days'}`}
-          hint="consecutive days with a workout or meal logged"
-          accent="lime"
-        />
-        <StatCard label="Workouts logged" value={workouts.length} hint="all-time" accent="accent" />
-        <StatCard
-          label="This week"
-          value={workouts.filter((w) => daysBetween(w.date) <= 6).length}
-          hint="last 7 days"
-          accent="cyan"
-        />
-        <StatCard
-          label="Active supplements"
-          value={activeSupps.length}
-          hint={activeSupps.slice(0, 3).map((s) => s.name).join(' • ') || '—'}
-          accent="amber"
-        />
-      </motion.div>
+      {rows.length > 0 && (
+        <motion.section className="recent" variants={itemVariants}>
+          <div className="recent__head">
+            <h2>Recent</h2>
+            <button type="button" className="link-btn" onClick={() => onJump('history')}>See all</button>
+          </div>
+          <ul className="recent__list">
+            {rows.map((r) => (
+              <li key={r.kind + r.id} className="recent__row">
+                <span className={`recent__icon recent__icon--${r.kind}`} aria-hidden="true">
+                  <Icon name={r.kind === 'workout' ? 'dumbbell' : 'food'} size={20} />
+                </span>
+                <span className="recent__text">
+                  <strong>{r.title}</strong>
+                  <span>{r.sub}</span>
+                </span>
+                <span className="recent__when">{ago(r.when.includes('T') ? iso(new Date(r.when)) : r.when)}</span>
+              </li>
+            ))}
+          </ul>
+        </motion.section>
       )}
-
-      {!isNew && (
-      <motion.div className="grid grid--two" variants={itemVariants}>
-        <Card className="card--feature">
-          <div className="card__header">
-            <h3>Last workout</h3>
-            {lastWorkout ? <Pill tone="accent">{lastWorkout.split}</Pill> : null}
-          </div>
-          {lastWorkout ? (
-            <>
-              <p className="card__lede">
-                <strong>{lastWorkout.name}</strong> · {formatDate(lastWorkout.date)}
-              </p>
-              <ul className="card__list">
-                {lastWorkout.exercises.slice(0, 5).map((ex, i) => (
-                  <li key={i}>
-                    <span>{ex.name}{ex.rpe ? ` · ${ex.rpe} RPE` : ''}</span>
-                    <span className="muted">{ex.sets} × {ex.reps}</span>
-                  </li>
-                ))}
-                {lastWorkout.exercises.length > 5 && (
-                  <li className="muted">+ {lastWorkout.exercises.length - 5} more</li>
-                )}
-              </ul>
-              <div className="card__footer">
-                <Button variant="ghost" onClick={() => onJump('history')}>View all workouts</Button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="card__lede">No workouts yet. Generate your first one below.</p>
-              <div className="card__footer">
-                <Button onClick={() => onJump('plan')}>Generate now</Button>
-              </div>
-            </>
-          )}
-        </Card>
-
-        <Card className="card--feature">
-          <div className="card__header">
-            <h3>Active supplements</h3>
-            <Pill>{activeSupps.length}</Pill>
-          </div>
-          {activeSupps.length > 0 ? (
-            <ul className="card__list">
-              {activeSupps.slice(0, 6).map((s) => (
-                <li key={s.id}>
-                  <span>{s.name}</span>
-                  <span className="muted">{s.dosage} · {s.frequency}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="card__lede">Track creatine, protein, vitamins, anything you take regularly.</p>
-          )}
-          <div className="card__footer">
-            <Button variant="ghost" onClick={() => onJump('supplements')}>Manage</Button>
-          </div>
-        </Card>
-      </motion.div>
-      )}
-    </>
+    </div>
   )
 }
 
-function greeting() {
-  const h = new Date().getHours()
-  if (h < 5) return 'Late night'
-  if (h < 12) return 'Good morning'
-  if (h < 17) return 'Good afternoon'
-  return 'Good evening'
+function Ring({ value, max, over, children }: { value: number; max: number; over?: boolean; children?: React.ReactNode }) {
+  const size = 104
+  const stroke = 9
+  const r = (size - stroke) / 2
+  const c = 2 * Math.PI * r
+  const pct = max > 0 ? Math.min(1, value / max) : 0
+  return (
+    <div className={`ring ${over ? 'is-over' : ''}`} style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <circle className="ring__track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none" />
+        <motion.circle
+          className="ring__fill"
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          strokeWidth={stroke}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          initial={{ strokeDashoffset: c }}
+          animate={{ strokeDashoffset: c * (1 - pct) }}
+          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </svg>
+      <span className="ring__center">{children}</span>
+    </div>
+  )
 }
 
 function currentStreak({
@@ -266,16 +340,12 @@ function currentStreak({
 
   // Count consecutive days back from today (or yesterday if today is empty,
   // so a missed today doesn't kill yesterday's streak immediately)
-  const today = new Date()
-  const cursor = new Date(today)
+  const cursor = new Date()
   let streak = 0
   let allowedSkipsRemaining = 1 // grace day for "haven't logged today yet"
 
   while (true) {
-    const yyyy = cursor.getFullYear()
-    const mm = String(cursor.getMonth() + 1).padStart(2, '0')
-    const dd = String(cursor.getDate()).padStart(2, '0')
-    const key = `${yyyy}-${mm}-${dd}`
+    const key = iso(cursor)
     if (dates.has(key)) {
       streak++
       allowedSkipsRemaining = 0 // grace only applies on day 1

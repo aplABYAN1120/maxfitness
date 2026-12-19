@@ -71,8 +71,8 @@ export function Calories({
   return (
     <>
       <SectionHeader
-        title="Calorie & macro log"
-        subtitle="One entry per day. Snap a meal to add to today, or log totals manually."
+        title="Food"
+        subtitle="Snap a meal, or type in your totals for the day."
         actions={
           <Button onClick={onOpenSnap}>
             <Icon name="camera" size={18} /> Snap a meal

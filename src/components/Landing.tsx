@@ -68,10 +68,22 @@ export function Landing() {
             </div>
             <p className="lp-fine">Free. No card needed. Runs in your phone's browser, or add it to your home screen.</p>
           </div>
-          <Shot src="/shots/app-live.webp" alt="A bench press session in progress: two sets of 155 lb for 8 ticked off, the rest timer counting down from 2:29." eager />
+          <Shot src="/shots/app-home.webp" alt="The home screen: 1,050 calories left today, protein, carbs and fat bars, and today's workout." eager />
         </section>
 
         <section className="lp-row">
+          <div className="lp-row__copy">
+            <p className="lp-kicker">In the gym</p>
+            <h2>It remembers your last session.</h2>
+            <p>
+              Every exercise shows what you lifted last time and the plates for each side of the bar.
+              Tick a set and the rest timer starts on its own. Your phone can stay in your pocket.
+            </p>
+          </div>
+          <Shot src="/shots/app-live.webp" alt="A bench press session in progress: two sets of 155 lb for 8 ticked off, the rest timer counting down from 2:29." />
+        </section>
+
+        <section className="lp-row lp-row--flip">
           <div className="lp-row__copy">
             <p className="lp-kicker">Progress</p>
             <h2>See if you're actually getting stronger.</h2>
@@ -83,7 +95,7 @@ export function Landing() {
           <Shot src="/shots/app-progress.webp" alt="Bench press chart rising from about 166 to 196 lb estimated max over a month." />
         </section>
 
-        <section className="lp-row lp-row--flip">
+        <section className="lp-row">
           <div className="lp-row__copy">
             <p className="lp-kicker">Food</p>
             <h2>Calories without the spreadsheet.</h2>

@@ -380,6 +380,7 @@ function App() {
                   aiAvailable={aiAvailable}
                   onJump={setTab}
                   onOpenSnap={() => setSnapOpen(true)}
+                  onStartWorkout={startWorkout}
                   getIdToken={tokenGetter}
                 />
               )}
@@ -554,7 +555,7 @@ function App() {
           />
         )}
       </AnimatePresence>
-      <BottomNav tab={tab} setTab={setTab} isAdmin={adminCheck.isAdmin} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />
+      <BottomNav tab={tab} setTab={setTab} isAdmin={adminCheck.isAdmin} moreOpen={moreOpen} setMoreOpen={setMoreOpen} onSnap={() => setSnapOpen(true)} />
       <UpgradeSheet getIdToken={tokenGetter} />
       <ConfirmDialog />
       {proToast && (
