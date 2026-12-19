@@ -167,9 +167,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 13.5px;
   color: var(--text-dim);
   font-weight: 600;
 }
@@ -224,9 +222,7 @@
 }
 
 .hero__panel-label {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-size: 13.5px;
   color: var(--text-mute);
   font-weight: 600;
 }
@@ -366,9 +362,12 @@
 }
 
 @media (max-width: 720px) {
-  .grid--stats,
   .grid--two {
     grid-template-columns: 1fr;
+  }
+  .grid--stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 }
 
@@ -377,8 +376,9 @@
 .stat {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 16px 18px;
+  border-radius: 20px;
+  box-shadow: var(--shadow-1);
+  padding: 16px 16px 14px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -387,12 +387,7 @@
 }
 
 .stat::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--stat-accent, transparent);
-  opacity: 0.07;
-  pointer-events: none;
+  content: none;
 }
 
 .stat--accent { --stat-accent: var(--accent); }
@@ -402,26 +397,24 @@
 .stat--rose { --stat-accent: var(--rose); }
 
 .stat__label {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-size: 13.5px;
   color: var(--text-mute);
   font-weight: 600;
 }
 
 .stat__value {
   font-family: var(--display);
-  font-weight: 650;
-  font-size: 34px;
+  font-weight: 750;
+  font-size: 30px;
   line-height: 1.05;
-  color: var(--stat-accent, var(--accent));
-  letter-spacing: -0.02em;
+  color: var(--text);
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
 
 .stat__hint {
-  font-size: 12px;
-  color: var(--text-dim);
+  font-size: 13px;
+  color: var(--text-mute);
 }
 
 /* ---------- Buttons ---------- */
@@ -535,11 +528,9 @@
 }
 
 .field__label {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--text-mute);
+  color: var(--text-dim);
 }
 
 .field__hint {
@@ -1097,9 +1088,7 @@
 
 .log__edit-h4 {
   font-family: var(--display);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
+  font-size: 13.5px;
   color: var(--text-mute);
   margin: 0;
   font-weight: 700;
@@ -1678,11 +1667,9 @@
 }
 
 .onboarding__unit-label {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text-mute);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .onboarding__inline-grid {
@@ -2485,10 +2472,8 @@
 }
 
 .planner__coach-label {
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
   color: var(--accent);
 }
 
@@ -2862,9 +2847,7 @@
 
 .insights__h4 {
   font-family: var(--display);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-size: 13.5px;
   color: var(--text-mute);
   margin: 0 0 8px;
   font-weight: 700;
@@ -2907,9 +2890,7 @@
 }
 
 .insights__action-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--cyan);
   flex-shrink: 0;
@@ -2947,9 +2928,7 @@
 }
 
 .rpe__label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--text-mute);
 }
@@ -3142,7 +3121,7 @@
 @media (max-width: 600px) {
   .stat {
     padding: 16px 14px;
-    border-radius: var(--radius-md);
+    border-radius: 20px;
   }
 }
 
@@ -4109,10 +4088,8 @@ a,
   background: var(--surface);
 }
 .mini-stat span {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-mute);
 }
 .mini-stat strong {
@@ -4176,10 +4153,8 @@ a,
   background: var(--inset);
 }
 .live-swap__label {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-mute);
 }
 .live-swap__opts {
@@ -4204,10 +4179,8 @@ a,
   margin-bottom: 6px;
 }
 .adaptive__label {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--accent);
 }
 .adaptive__head strong {
@@ -4299,10 +4272,8 @@ a,
 }
 .pro-sheet__eyebrow {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--accent);
 }
 .pro-sheet__title {
@@ -5012,5 +4983,24 @@ a,
   /* the floating camera button is the phone's log-a-meal action */
   .today__snap {
     display: none;
+  }
+}
+
+/* Train: split options as a compact two-column grid on phones */
+@media (max-width: 720px) {
+  .chips--grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .chips--grid2 .chip {
+    min-height: 64px;
+    padding: 10px 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  .stat__value {
+    font-size: 26px;
   }
 }

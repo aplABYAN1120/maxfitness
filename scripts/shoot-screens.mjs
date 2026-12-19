@@ -41,7 +41,7 @@ const data = {
 
 const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true })
 const page = await browser.newPage()
-await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
+await page.setViewport({ width: Number(process.env.W || 390), height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
 await page.goto(URL, { waitUntil: 'networkidle0' })
 await page.evaluate((d) => { localStorage.clear(); for (const [k, v] of Object.entries(d)) localStorage.setItem(k, JSON.stringify(v)) }, data)
 await page.reload({ waitUntil: 'networkidle0' })
@@ -52,6 +52,17 @@ const shot = async (name) => { await page.screenshot({ path: `${OUT}/${name}.web
 await page.evaluate(() => window.scrollTo(0, 0)); await wait(800); await shot('app-home')
 await go('Progress'); await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.innerText.startsWith('Bench Press'))?.click()); await wait(1200); await page.evaluate(() => window.scrollTo(0, 0)); await shot('app-progress')
 await go('Calories'); await shot('app-food')
+if (process.env.ALL) {
+  // Every other screen, for design review (not used on the landing page)
+  for (const [label, name] of [['Plan', 'train'], ['Coach', 'coach'], ['History', 'history'], ['Body', 'body'], ['Phases', 'phases'], ['Supplements', 'supplements']]) {
+    await go(label); await shot('screen-' + name)
+  }
+  await page.click('[aria-label="Settings"], .nav__settings'); await wait(1200); await page.evaluate(() => window.scrollTo(0, 0)); await shot('screen-settings')
+  await go('Dashboard')
+  await page.evaluate(() => [...document.querySelectorAll('.bottom-nav button')].find((b) => b.innerText.trim() === 'More')?.click()); await wait(900)
+  await shot('screen-more')
+  await page.keyboard.press('Escape'); await wait(500)
+}
 await go('History'); await wait(400)
 await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.innerText.includes('Do again'))?.click()); await wait(1500)
 for (const n of [1, 2]) { await page.click(`[aria-label="Complete set ${n}"]`); await wait(500) }

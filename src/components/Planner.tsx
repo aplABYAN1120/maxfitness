@@ -143,7 +143,7 @@ export function Planner({
         <Card className="planner__form">
           <div className="planner__row">
             <Field label="Split">
-              <div className="chips">
+              <div className="chips chips--grid2">
                 {splits.map((s) => (
                   <button
                     key={s.id}
