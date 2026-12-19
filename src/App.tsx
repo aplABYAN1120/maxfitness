@@ -21,6 +21,7 @@ import { BottomNav } from './components/BottomNav'
 import { Dashboard } from './components/Dashboard'
 import { Planner } from './components/Planner'
 import { History } from './components/History'
+import { Progress } from './components/Progress'
 import { Phases } from './components/Phases'
 import { Supplements } from './components/Supplements'
 import { Calories } from './components/Calories'
@@ -359,6 +360,9 @@ function App() {
                   getIdToken={tokenGetter}
                 />
               )}
+              {tab === 'progress' && (
+                <Progress workouts={workouts} unit={weightUnit} onStartTraining={() => setTab('plan')} />
+              )}
               {tab === 'history' && (
                 <History
                   workouts={sortedWorkouts}
@@ -409,6 +413,12 @@ function App() {
                   onDelete={(id) => setCalories(calories.filter((c) => c.id !== id))}
                   onDeleteMeal={deleteMeal}
                   onOpenSnap={() => setSnapOpen(true)}
+                  bodyWeights={bodyWeights}
+                  unit={weightUnit}
+                  onSetTarget={(kcal) =>
+                    activePhase &&
+                    setPhases(phases.map((p) => (p.id === activePhase.id ? { ...p, targetCalories: kcal } : p)))
+                  }
                 />
               )}
               {tab === 'body' && (

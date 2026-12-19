@@ -5,6 +5,7 @@ export type Tab =
   | 'plan'
   | 'coach'
   | 'history'
+  | 'progress'
   | 'phases'
   | 'supplements'
   | 'calories'
@@ -18,6 +19,7 @@ export const tabs: { id: Tab; label: string }[] = [
   { id: 'plan', label: 'Plan' },
   { id: 'coach', label: 'Coach' },
   { id: 'history', label: 'History' },
+  { id: 'progress', label: 'Progress' },
   { id: 'phases', label: 'Phases' },
   { id: 'supplements', label: 'Supplements' },
   { id: 'calories', label: 'Calories' },

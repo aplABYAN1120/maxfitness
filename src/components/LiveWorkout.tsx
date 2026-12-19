@@ -18,6 +18,7 @@ import { isNative } from '../lib/platform'
 import { successHaptic, tapHaptic } from '../lib/haptics'
 import { todayISO } from '../storage'
 import { Icon } from './Icon'
+import { BAR, isBarbell, platesPerSide, swapOptions } from '../lib/progress'
 
 const REST_NOTIF_ID = 2001
 
@@ -101,6 +102,7 @@ export function LiveWorkout({ draft, setDraft, minimized, setMinimized, history,
   const [now, setNow] = useState(() => Date.now())
   const [summary, setSummary] = useState<Workout | null>(null)
   const firedFor = useRef<number | null>(null)
+  const [swapFor, setSwapFor] = useState<number | null>(null)
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 500)
@@ -169,6 +171,33 @@ export function LiveWorkout({ draft, setDraft, minimized, setMinimized, history,
     tapHaptic()
     setDraft({ ...draft, workout: { ...draft.workout, exercises }, restEndsAt: endsAt, restTotalSec: restSec })
     void scheduleRestNotice(endsAt)
+  }
+
+  /** Replace an exercise; logged sets stay, unfinished ones are cleared for the new lift. */
+  function swapExercise(exIdx: number, name: string) {
+    const exercises = draft.workout.exercises.map((ex, i) =>
+      i !== exIdx
+        ? ex
+        : {
+            ...ex,
+            name,
+            notes: undefined,
+            log: (ex.log ?? []).filter((s) => s.done).length
+              ? ex.log
+              : (ex.log ?? []).map(() => ({ weightKg: null, reps: null, done: false })),
+          },
+    )
+    tapHaptic()
+    setSwapFor(null)
+    setDraft({ ...draft, workout: { ...draft.workout, exercises } })
+  }
+
+  /** Weight to show plates for: the next unfinished set (typed or suggested). */
+  function workingWeight(exIdx: number): number | null {
+    const log = draft.workout.exercises[exIdx].log ?? []
+    const i = log.findIndex((s) => !s.done)
+    if (i === -1) return null
+    return log[i].weightKg ?? suggest(exIdx, i).weightKg
   }
 
   function addSet(exIdx: number) {
@@ -267,10 +296,26 @@ export function LiveWorkout({ draft, setDraft, minimized, setMinimized, history,
         {draft.workout.exercises.map((ex, exIdx) => {
           const last = lasts[exIdx]
           const hint = overloadHint(last, ex.reps, unit)
+          const ww = isBarbell(ex.name) ? workingWeight(exIdx) : null
+          const plates = ww != null ? platesPerSide(ww, unit) : null
+          const anyDone = (ex.log ?? []).some((s) => s.done)
+          const swaps = swapFor === exIdx ? swapOptions(ex.name, draft.workout.exercises.map((e) => e.name)) : []
           return (
             <section className="live-ex" key={exIdx}>
               <div className="live-ex__head">
-                <h3>{ex.name}</h3>
+                <div className="live-ex__title">
+                  <h3>{ex.name}</h3>
+                  {!anyDone && (
+                    <button
+                      type="button"
+                      className="live-chip live-chip--sm"
+                      aria-expanded={swapFor === exIdx}
+                      onClick={() => setSwapFor(swapFor === exIdx ? null : exIdx)}
+                    >
+                      <Icon name="swap" size={14} /> Swap
+                    </button>
+                  )}
+                </div>
                 <span className="live-ex__target">
                   {ex.sets} × {ex.reps} · <Icon name="timer" size={14} /> {fmtClock(parseRestSeconds(ex.rest))}
                 </span>
@@ -284,7 +329,29 @@ export function LiveWorkout({ draft, setDraft, minimized, setMinimized, history,
                   </span>
                 ) : null}
                 {ex.notes && <span className="live-ex__notes">{ex.notes}</span>}
+                {plates && (
+                  <span className="live-ex__plates">
+                    Each side of the {BAR[unit]} {unit} bar: <strong>{plates.plates.join(' + ')}</strong>
+                    {plates.leftover > 0 && ` (+${plates.leftover} ${unit} can't be loaded exactly)`}
+                  </span>
+                )}
               </div>
+              {swapFor === exIdx && (
+                <div className="live-swap">
+                  <span className="live-swap__label">Same muscle, swap to:</span>
+                  {swaps.length ? (
+                    <div className="live-swap__opts">
+                      {swaps.map((name) => (
+                        <button key={name} type="button" className="live-chip" onClick={() => swapExercise(exIdx, name)}>
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="muted">No close alternatives found for this one.</span>
+                  )}
+                </div>
+              )}
 
               <div className="live-set live-set--head" aria-hidden="true">
                 <span>Set</span>

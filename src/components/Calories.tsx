@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import type { CalorieEntry, Meal, Phase } from '../types'
+import type { BodyWeightEntry, CalorieEntry, Meal, Phase, WeightUnit } from '../types'
+import { adaptiveMaintenance } from '../lib/progress'
 import { formatDate, todayISO, uid } from '../storage'
 import { Button, Card, EmptyState, Field, Pill, SectionHeader, StatCard, itemVariants } from './ui'
 import { Icon } from './Icon'
@@ -12,6 +13,9 @@ interface Props {
   onDelete: (id: string) => void
   onDeleteMeal: (entryId: string, mealId: string) => void
   onOpenSnap: () => void
+  bodyWeights: BodyWeightEntry[]
+  unit: WeightUnit
+  onSetTarget: (kcal: number) => void
 }
 
 export function Calories({
@@ -21,6 +25,9 @@ export function Calories({
   onDelete,
   onDeleteMeal,
   onOpenSnap,
+  bodyWeights,
+  unit,
+  onSetTarget,
 }: Props) {
   const [date, setDate] = useState(todayISO())
   const [calories, setCalories] = useState<number>(0)
@@ -35,6 +42,12 @@ export function Calories({
   const todayMeals: Meal[] = today?.meals?.slice().sort((a, b) => (a.ts < b.ts ? 1 : -1)) ?? []
   const avg7 = last7.length > 0 ? Math.round(last7.reduce((s, e) => s + e.calories, 0) / last7.length) : 0
   const target = activePhase?.targetCalories ?? 0
+  const adaptive = useMemo(
+    () => adaptiveMaintenance(entries, bodyWeights, activePhase?.type),
+    [entries, bodyWeights, activePhase?.type],
+  )
+  const trend = adaptive ? adaptive.trendKgPerWeek * (unit === 'kg' ? 1 : 2.20462) : 0
+  const targetOff = adaptive && target ? Math.abs(adaptive.suggestedTarget - target) >= 100 : false
 
   function handleSave() {
     if (!date) return
@@ -63,6 +76,31 @@ export function Calories({
           </Button>
         }
       />
+
+      {adaptive && (
+        <motion.div variants={itemVariants}>
+          <Card className="adaptive">
+            <div className="adaptive__head">
+              <span className="adaptive__label">Your real maintenance</span>
+              <strong>{adaptive.tdee.toLocaleString()} kcal/day</strong>
+            </div>
+            <p className="muted">
+              From your last {adaptive.days} days of food logs and {adaptive.weighIns} weigh-ins: you averaged{' '}
+              {adaptive.avgIntake.toLocaleString()} kcal while your weight{' '}
+              {Math.abs(trend) < 0.1 ? 'held steady' : `${trend < 0 ? 'dropped' : 'rose'} ${Math.abs(trend).toFixed(1)} ${unit}/week`}.
+            </p>
+            {activePhase && targetOff && (
+              <div className="adaptive__action">
+                <span>
+                  For {activePhase.type}, aim for <strong>{adaptive.suggestedTarget.toLocaleString()} kcal</strong> (now{' '}
+                  {target.toLocaleString()}).
+                </span>
+                <Button onClick={() => onSetTarget(adaptive.suggestedTarget)}>Use {adaptive.suggestedTarget.toLocaleString()}</Button>
+              </div>
+            )}
+          </Card>
+        </motion.div>
+      )}
 
       <motion.div className="grid grid--stats" variants={itemVariants}>
         <StatCard label="7-day average" value={avg7 ? `${avg7.toLocaleString()} kcal` : '—'} hint={`from ${last7.length} entr${last7.length === 1 ? 'y' : 'ies'}`} accent="accent" />

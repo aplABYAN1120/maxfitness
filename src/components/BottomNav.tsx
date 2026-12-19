@@ -14,6 +14,7 @@ const PRIMARY: { id: Tab; label: string; icon: IconName }[] = [
 ]
 
 const SECONDARY: { id: Tab; label: string; hint: string; icon: IconName }[] = [
+  { id: 'progress', label: 'Progress', hint: 'Strength trends', icon: 'chart' },
   { id: 'history', label: 'History', hint: 'Past workouts', icon: 'history' },
   { id: 'body', label: 'Body', hint: 'Weight trend', icon: 'scale' },
   { id: 'phases', label: 'Phases', hint: 'Cut or bulk', icon: 'phases' },
