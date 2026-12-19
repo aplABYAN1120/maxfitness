@@ -58,11 +58,11 @@ export function Dashboard({
           </span>
           <h1>
             {greeting()}{profile.name ? `, ${profile.name}` : ''}.
-            <br />
-            <span className="hero__accent">Train with intent.</span>
           </h1>
           <p className="hero__lead">
-            MAXfitness plans your sessions, tracks your phases, supplements, and calories — and adapts to every workout you log.
+            {lastWorkout
+              ? `Last session: ${lastWorkout.name}, ${daysBetween(lastWorkout.date) === 0 ? 'today' : daysBetween(lastWorkout.date) === 1 ? 'yesterday' : `${daysBetween(lastWorkout.date)} days ago`}.`
+              : "Let's get your first workout in."}
           </p>
           <div className="hero__cta">
             <Button onClick={() => onJump('plan')}>Generate today's workout</Button>
@@ -209,7 +209,7 @@ export function Dashboard({
             </>
           ) : (
             <>
-              <p className="card__lede">No workouts yet — generate your first below.</p>
+              <p className="card__lede">No workouts yet. Generate your first one below.</p>
               <div className="card__footer">
                 <Button onClick={() => onJump('plan')}>Generate now</Button>
               </div>

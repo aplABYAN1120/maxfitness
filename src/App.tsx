@@ -332,7 +332,8 @@ function App() {
     )
   }
 
-  if (auth.enabled && !auth.user) {
+  const previewLanding = import.meta.env.DEV && new URLSearchParams(window.location.search).has('landing')
+  if ((auth.enabled && !auth.user) || previewLanding) {
     return <Landing />
   }
 

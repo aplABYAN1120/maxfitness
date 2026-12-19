@@ -51,7 +51,6 @@
   /* focus rings replace the old orange glows — same token names, new meaning */
   --glow-accent: 0 0 0 1px var(--accent), 0 0 0 4px rgba(31, 92, 64, 0.15);
   --glow-accent-soft: 0 0 0 3px rgba(31, 92, 64, 0.12);
-  --glass-stroke: linear-gradient(135deg, var(--border), var(--border));
 
   --safe-top: env(safe-area-inset-top);
   --safe-bottom: env(safe-area-inset-bottom);

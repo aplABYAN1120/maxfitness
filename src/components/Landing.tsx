@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
 import { Login } from './Login'
 import { isNative } from '../lib/platform'
 import { LegalPage } from './LegalPage'
@@ -7,56 +6,22 @@ import { Button } from './ui'
 
 type View = 'landing' | 'signin' | 'signup' | 'terms' | 'privacy'
 
-const FEATURES = [
-  {
-    icon: '💪',
-    title: 'AI workout planner',
-    body: 'Tell it your split, equipment, intensity, and duration. Gemini designs a session tailored to your phase, recent training, and supplements — never the same workout twice.',
-  },
-  {
-    icon: '📸',
-    title: 'Snap a meal',
-    body: 'Take a photo of your food. Gemini Vision estimates calories, protein, carbs, and fat — auto-merged into your daily totals. Or describe in text: "8oz chicken and rice".',
-  },
-  {
-    icon: '🧠',
-    title: 'AI coach chat',
-    body: 'Ask anything — about your training, your nutrition, deloads, supplements. The coach sees your full history and gives you specific, evidence-based answers.',
-  },
-  {
-    icon: '📈',
-    title: 'Phases that track themselves',
-    body: 'Cutting, bulking, maintenance. Set a calorie target, the app counts your days, calculates variance vs target, and flags trends before you regress.',
-  },
-  {
-    icon: '⚖️',
-    title: 'Body weight + RPE',
-    body: 'Daily weight check-ins with 7- and 30-day trend deltas. Rate each lift by RPE so the AI knows when to push you and when to back off.',
-  },
-  {
-    icon: '🔒',
-    title: 'Your data, your device',
-    body: "Everything lives in your browser — no servers holding your workout log, no analytics, no advertising. Export a backup whenever you want.",
-  },
+const ALSO = [
+  ['A coach you can ask anything', 'It has read your logs, so "should I deload?" gets an answer about you, not a blog post.'],
+  ['Workouts built to order', 'Pick a split, your equipment and how long you have. The planner and coach run on Google Gemini.'],
+  ['Cut, bulk or maintain', 'Set a phase and a calorie target. The app counts the days and shows how close you are.'],
+  ['Body weight trend', 'Daily weigh-ins smoothed into a trend line, so one salty dinner does not ruin your week.'],
+  ['Exercise swaps', 'Rack taken? Swap to another lift for the same muscle without losing your log.'],
+  ['Your data stays yours', 'Synced to your account so it is on every device. No ads, never sold. Export it whenever you want.'],
 ]
 
-const HOW_IT_WORKS = [
-  {
-    n: 1,
-    title: 'Set your phase',
-    body: 'Pick cutting, bulking, or maintenance. The app sets your daily calorie target and starts tracking your day-count.',
-  },
-  {
-    n: 2,
-    title: 'Generate or log',
-    body: "Tap Plan to get today's workout. Tap Snap a meal to log what you ate. Tap Coach to ask a question. Everything reads your context automatically.",
-  },
-  {
-    n: 3,
-    title: 'Adapt every week',
-    body: 'Log RPE per exercise. The AI uses it to progress your weights and call deloads. The Insights card on your dashboard summarizes what to do next.',
-  },
-]
+function Shot({ src, alt, eager = false }: { src: string; alt: string; eager?: boolean }) {
+  return (
+    <figure className="lp-shot">
+      <img src={src} alt={alt} width={390} height={844} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    </figure>
+  )
+}
 
 export function Landing() {
   const [view, setView] = useState<View>(isNative ? 'signin' : 'landing') // the app opens straight to sign-in
@@ -82,117 +47,83 @@ export function Landing() {
           <button type="button" className="link-btn" onClick={() => setView('signin')}>
             Sign in
           </button>
-          <Button onClick={() => setView('signup')}>Get started</Button>
+          <Button onClick={() => setView('signup')}>Start free</Button>
         </div>
       </header>
 
-      <main className="landing__main">
-        <motion.section
-          className="landing__hero"
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <span className="hero__eyebrow">
-            <span className="hero__dot" /> AI-powered training
-          </span>
-          <h1>
-            Your AI training partner.
-            <br />
-            <span className="hero__accent">Built around your data.</span>
-          </h1>
-          <p className="landing__lead">
-            MAXfitness plans your workouts, logs your meals by photo, and adapts every session
-            to your phase, RPE, and calorie target. One app. Free to start. No ads, no bullshit.
-          </p>
-          <div className="landing__cta">
-            <Button onClick={() => setView('signup')}>Get started — free</Button>
-            <button type="button" className="link-btn" onClick={() => setView('signin')}>
-              Already have an account?
-            </button>
-          </div>
-          <div className="landing__hero-meta">
-            <span className="muted">Powered by Google Gemini</span>
-            <span className="muted">•</span>
-            <span className="muted">Works on iOS and Android</span>
-            <span className="muted">•</span>
-            <span className="muted">Free plan, no card needed</span>
-          </div>
-        </motion.section>
-
-        <motion.section
-          className="landing__features"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.4 }}
-        >
-          <h2>Every tool a serious lifter actually uses.</h2>
-          <div className="landing__feature-grid">
-            {FEATURES.map((f, i) => (
-              <motion.div
-                key={f.title}
-                className="landing__feature"
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={{ duration: 0.3, delay: i * 0.05 }}
-              >
-                <div className="landing__feature-icon" aria-hidden="true">{f.icon}</div>
-                <strong>{f.title}</strong>
-                <p>{f.body}</p>
-              </motion.div>
-            ))}
-          </div>
-        </motion.section>
-
-        <motion.section
-          className="landing__how"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.4 }}
-        >
-          <h2>How it works.</h2>
-          <ol className="landing__how-list">
-            {HOW_IT_WORKS.map((s) => (
-              <li key={s.n} className="landing__how-item">
-                <span className="landing__how-num">{s.n}</span>
-                <div>
-                  <strong>{s.title}</strong>
-                  <p>{s.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </motion.section>
-
-        <motion.section
-          className="landing__pricing"
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.4 }}
-        >
-          <div className="landing__pricing-card">
-            <h2>Free to start. Pro when you want more.</h2>
-            <p>
-              The free plan covers AI workout plans, live set logging with a rest timer, meal
-              photo logging, history, and the coach, with 10 AI requests a day. Everything that
-              was free before Pro existed is still free.
+      <main className="lp">
+        <section className="lp-hero">
+          <div className="lp-hero__copy">
+            <h1>The gym log that plans your next session.</h1>
+            <p className="lp-lead">
+              Log your sets as you lift. MAXfitness remembers what you did last time, works out the
+              plates for each side of the bar, and builds your next workout from it. Take a photo of
+              your dinner and it counts the calories.
             </p>
-            {import.meta.env.VITE_PRO_LIVE === '1' ? (
-              <p>
-                <strong>Pro is $6.99/month or $39.99/year</strong> and adds 300 AI requests a day,
-                strength progress charts for every lift, and your real maintenance calories worked
-                out from your own logs. Cancel anytime.
-              </p>
-            ) : (
-              <p>An optional Pro plan with more AI each day is coming soon.</p>
-            )}
-            <Button onClick={() => setView('signup')}>Get started</Button>
+            <div className="lp-cta">
+              <Button onClick={() => setView('signup')}>Start free</Button>
+              <button type="button" className="link-btn" onClick={() => setView('signin')}>
+                I already have an account
+              </button>
+            </div>
+            <p className="lp-fine">Free. No card needed. Runs in your phone's browser, or add it to your home screen.</p>
           </div>
-        </motion.section>
+          <Shot src="/shots/app-live.webp" alt="A bench press session in progress: two sets of 155 lb for 8 ticked off, the rest timer counting down from 2:29." eager />
+        </section>
+
+        <section className="lp-row">
+          <div className="lp-row__copy">
+            <p className="lp-kicker">Progress</p>
+            <h2>See if you're actually getting stronger.</h2>
+            <p>
+              Every lift gets its own chart of your estimated one-rep max, session by session. A flat
+              line for three weeks is hard to argue with. So is a rising one.
+            </p>
+          </div>
+          <Shot src="/shots/app-progress.webp" alt="Bench press chart rising from about 166 to 196 lb estimated max over a month." />
+        </section>
+
+        <section className="lp-row lp-row--flip">
+          <div className="lp-row__copy">
+            <p className="lp-kicker">Food</p>
+            <h2>Calories without the spreadsheet.</h2>
+            <p>
+              Snap a meal or type "two eggs and toast" and it fills in calories and protein. After a
+              few weeks it compares what you ate with what the scale did and tells you your real
+              maintenance number, not a formula's guess.
+            </p>
+          </div>
+          <Shot src="/shots/app-food.webp" alt="Food screen showing a real maintenance estimate of 2,500 kcal a day from 21 days of logs." />
+        </section>
+
+        <section className="lp-also">
+          <h2>Also in there</h2>
+          <dl className="lp-also__list">
+            {ALSO.map(([t, d]) => (
+              <div key={t}>
+                <dt>{t}</dt>
+                <dd>{d}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="lp-price">
+          <h2>What it costs</h2>
+          <p>
+            Free. That covers workout plans, set logging with the rest timer, meal photos, history and
+            the coach, with 10 AI requests a day.
+          </p>
+          {import.meta.env.VITE_PRO_LIVE === '1' ? (
+            <p>
+              If you want more, Pro is $6.99 a month or $39.99 a year: 300 AI requests a day, a
+              strength chart for every lift and your real maintenance calories. Cancel any time.
+            </p>
+          ) : (
+            <p>A paid plan with more AI each day is on the way. The free plan stays free.</p>
+          )}
+          <Button onClick={() => setView('signup')}>Start free</Button>
+        </section>
       </main>
 
       <footer className="landing__footer">
