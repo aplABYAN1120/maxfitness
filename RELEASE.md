@@ -1,0 +1,60 @@
+# MAXfitness: releasing the apps
+
+What is built and what still needs you. Claude can't do the account steps, because
+they need your identity, payment and agreement to each store's terms.
+
+## Android (Google Play)
+
+**Ready:**
+- Signed release bundle: `MAXfitness-release.aab` (rebuild with the commands below).
+- App id `org.mxftness.app`, version 1.0 (versionCode 1), target SDK 37.
+- Upload key: `C:\Users\abyan\.android-keys\maxfitness-upload.jks`. Its password is in
+  `maxfitness-keystore.properties` in the same folder. **Back up that whole folder**
+  (for example to a USB drive or an encrypted cloud folder). Never commit it.
+  Key SHA-256 fingerprint: `E7:A7:B9:24:50:A7:2C:05:72:67:DE:70:1A:9B:43:0E:00:9F:27:E0:85:12:F9:0A:94:CB:8B:B1:9A:B2:BE:97`
+
+**Your steps:**
+1. Create a Google Play Console developer account (one-time fee; Google asks for ID verification).
+2. Create the app "MAXfitness" and turn on **Play App Signing** (the default). Google then
+   holds the final signing key, and the key above is only the *upload* key, so a lost
+   upload key can be reset.
+3. Upload `MAXfitness-release.aab` to **Internal testing** first, and add yourself as a tester.
+4. Store listing: icon `store-assets/play-icon-512.png`, screenshots in `store-assets/screens/`.
+5. Privacy policy URL: `https://mxftness.org/legal/privacy.md`.
+6. Data safety form: the app collects an account email, fitness and nutrition logs, and
+   body weight (synced to the server), and meal photos sent to the AI for analysis.
+   Data is encrypted in transit, and users can delete their account in Settings.
+7. New personal developer accounts must run a closed test with testers before going to
+   production. Check Play Console for the current requirement.
+
+**Rebuild a release** (bump `versionCode` in `android/app/build.gradle` for every upload):
+
+```powershell
+$env:JAVA_HOME='C:\Android\jdk'; $env:ANDROID_HOME='C:\Android\sdk'; npm run build:app; npx cap sync android; cd android; .\gradlew.bat bundleRelease
+```
+
+## iPhone (App Store)
+
+**Ready:**
+- iOS project in `ios/` (Swift Package Manager), bundle id `org.mxftness.app`, version 1.0 (build 1).
+- Green app icon (1024, no transparency), launch screen, and camera/photo permission text.
+- The server allows the iOS app's origin (`capacitor://localhost`).
+- `.github/workflows/ios-build.yml` compiles the app on a GitHub-hosted Mac (unsigned).
+
+**Your steps:**
+1. Join the Apple Developer Program (yearly fee, under your Apple ID).
+2. Building for the App Store needs Xcode, which runs only on macOS. Options:
+   a Mac (yours or borrowed), or a cloud Mac service such as Codemagic or GitHub Actions
+   with signing certificates added as secrets.
+3. In App Store Connect, create the app with bundle id `org.mxftness.app`, fill in the
+   privacy "nutrition labels" (same data as the Play Data safety form above), then upload
+   a build and test it through TestFlight.
+
+On a Mac: `npm ci && npm run build:app && npx cap sync ios && npx cap open ios`, then in
+Xcode pick your team under Signing & Capabilities and choose Product > Archive.
+
+## Known gaps before a public launch
+- Google sign-in is web-only. The apps use email/password until native Google sign-in is
+  added (`@capacitor-firebase/authentication` plus SHA-1/SHA-256 fingerprints in Firebase).
+- Pro subscriptions (Play Billing / App Store in-app purchase) are not built yet. The
+  landing page still says "Free forever".
