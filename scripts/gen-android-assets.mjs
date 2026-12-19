@@ -1,4 +1,4 @@
-// Generates Android launcher icons, splash screens, and the Play Store icon
+// Generates Android (and iOS, when ios/ exists) launcher icons, splash screens, and the Play Store icon
 // in the current MAXfitness brand (deep green #1f5c40 + cream #f4f7f1 / #e9ece7).
 // Run: node scripts/gen-android-assets.mjs   (then: npm run android:sync)
 import sharp from 'sharp'
@@ -82,6 +82,22 @@ async function main() {
   await mkdir(STORE, { recursive: true })
   await sharp(fullIcon, { density: 300 }).resize(512, 512).flatten({ background: GREEN }).png().toFile(join(STORE, 'play-icon-512.png'))
   console.log('Android icons, splash, and store icon generated. PAPER', PAPER)
+
+  // iOS (if the ios/ project exists): one 1024 opaque icon (Apple rejects alpha; iOS rounds the corners)
+  // and the 2732² launch image Capacitor's storyboard uses (centred mark on paper, survives any crop).
+  const IOS = join(ROOT, 'ios', 'App', 'App', 'Assets.xcassets')
+  try {
+    await sharp(fullIcon, { density: 300 }).resize(1024, 1024).flatten({ background: GREEN }).removeAlpha().png()
+      .toFile(join(IOS, 'AppIcon.appiconset', 'AppIcon-512@2x.png'))
+    const iosLogo = await sharp(splashMark, { density: 300 }).resize(1100, 1100).png().toBuffer()
+    const splash = await sharp({ create: { width: 2732, height: 2732, channels: 4, background: paper } })
+      .composite([{ input: iosLogo, gravity: 'center' }]).png({ compressionLevel: 9 }).toBuffer()
+    for (const name of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png'])
+      await writeFile(join(IOS, 'Splash.imageset', name), splash)
+    console.log('iOS icon and launch images generated.')
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e
+  }
 }
 
 main().catch((e) => {
