@@ -49,6 +49,13 @@ export interface CalorieEntry {
   meals?: Meal[]
 }
 
+/** One logged set. Weight is stored in kg (displayed in the user's unit). */
+export interface SetLog {
+  weightKg: number | null
+  reps: number | null
+  done: boolean
+}
+
 export interface WorkoutExercise {
   name: string
   sets: number
@@ -56,6 +63,17 @@ export interface WorkoutExercise {
   rest: string
   notes?: string
   rpe?: number
+  /** What was actually lifted (present once the workout was done in Live mode). */
+  log?: SetLog[]
+}
+
+export interface WorkoutSession {
+  startedAt: string
+  finishedAt: string
+  setsDone: number
+  volumeKg: number
+  /** Exercise names that set a new estimated-1RM record. */
+  prs: string[]
 }
 
 export interface Workout {
@@ -66,6 +84,8 @@ export interface Workout {
   duration: number
   exercises: WorkoutExercise[]
   notes?: string
+  /** Present when the workout was actually performed and logged. */
+  session?: WorkoutSession
 }
 
 export interface PlannerInput {

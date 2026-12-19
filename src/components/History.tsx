@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import type { Workout } from '../types'
+import type { WeightUnit, Workout } from '../types'
+import { fmtWeight } from '../lib/liveWorkout'
+import { Icon } from './Icon'
 import { formatDate } from '../storage'
 import { Button, EmptyState, Pill, SectionHeader, itemVariants } from './ui'
 
@@ -8,11 +10,13 @@ interface Props {
   workouts: Workout[]
   onDelete: (id: string) => void
   onUpdate: (w: Workout) => void
+  onStart: (w: Workout) => void
+  unit: WeightUnit
 }
 
 const RPE_VALUES = [5, 6, 7, 8, 9, 10]
 
-export function History({ workouts, onDelete, onUpdate }: Props) {
+export function History({ workouts, onDelete, onUpdate, onStart, unit }: Props) {
   const [openId, setOpenId] = useState<string | null>(workouts[0]?.id ?? null)
 
   function setRpe(workout: Workout, exerciseIdx: number, rpe: number | undefined) {
@@ -58,11 +62,19 @@ export function History({ workouts, onDelete, onUpdate }: Props) {
                   <div className="history__title">
                     <strong>{w.name}</strong>
                     <span className="muted">
-                      {w.exercises.length} exercises · {w.duration}min
+                      {w.session
+                        ? `${w.session.setsDone} sets · ${w.duration}min · ${Math.round(Number(fmtWeight(w.session.volumeKg, unit))).toLocaleString()} ${unit}`
+                        : `Planned · ${w.exercises.length} exercises · ${w.duration}min`}
                       {ratedCount > 0 && ` · ${ratedCount}/${w.exercises.length} RPE'd`}
                     </span>
                   </div>
-                  <Pill tone="accent">{w.split}</Pill>
+                  {w.session && w.session.prs.length > 0 ? (
+                    <Pill tone="lime">
+                      {w.session.prs.length} PR{w.session.prs.length > 1 ? 's' : ''}
+                    </Pill>
+                  ) : (
+                    <Pill tone="accent">{w.split}</Pill>
+                  )}
                 </button>
                 <AnimatePresence initial={false}>
                   {open && (
@@ -86,9 +98,20 @@ export function History({ workouts, onDelete, onUpdate }: Props) {
                             <span className="exercise__num">{i + 1}</span>
                             <div className="exercise__body">
                               <strong>{ex.name}</strong>
-                              <span className="muted">
-                                {ex.sets} × {ex.reps} · {ex.rest} rest
-                              </span>
+                              {ex.log && ex.log.length > 0 ? (
+                                <span className="history__sets">
+                                  {ex.log.map((s) => (s.weightKg ? `${fmtWeight(s.weightKg, unit)}×${s.reps}` : `${s.reps} reps`)).join(' · ')}
+                                  {w.session?.prs.includes(ex.name) && (
+                                    <span className="history__pr">
+                                      <Icon name="trophy" size={14} /> PR
+                                    </span>
+                                  )}
+                                </span>
+                              ) : (
+                                <span className="muted">
+                                  {ex.sets} × {ex.reps} · {ex.rest} rest
+                                </span>
+                              )}
                               {ex.notes && <span className="muted">{ex.notes}</span>}
                             </div>
                             <div className="rpe">
@@ -111,7 +134,12 @@ export function History({ workouts, onDelete, onUpdate }: Props) {
                         ))}
                       </ol>
                       <div className="history__footer">
-                        <Button variant="danger" onClick={() => onDelete(w.id)}>Delete</Button>
+                        <Button onClick={() => onStart(w)}>
+                          <Icon name="play" size={16} /> {w.session ? 'Do again' : 'Start'}
+                        </Button>
+                        <Button variant="danger" onClick={() => window.confirm(`Delete "${w.name}"?`) && onDelete(w.id)}>
+                          Delete
+                        </Button>
                       </div>
                     </motion.div>
                   )}

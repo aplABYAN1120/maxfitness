@@ -40,6 +40,8 @@ import { useAuth } from './hooks/useAuth'
 import { firebaseEnabled, getIdToken } from './lib/firebase'
 import { checkBackend, type UsageInfo } from './lib/api'
 import { uid } from './storage'
+import { LiveWorkout } from './components/LiveWorkout'
+import { type LiveDraft, loadDraft, saveDraft, startFrom } from './lib/liveWorkout'
 
 // Captured once at module load. If the app first paints in a background tab
 // there is no requestAnimationFrame loop to run entrance animations, so sections
@@ -85,12 +87,28 @@ function App() {
   const [backendStatus, setBackendStatus] = useState<{ ok: boolean }>({ ok: false })
   const [snapOpen, setSnapOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  // Live workout draft: persisted on every change so it survives the app being killed.
+  const [live, setLiveState] = useState<LiveDraft | null>(() => loadDraft())
+  const [liveMin, setLiveMin] = useState(false)
+  const setLive = (d: LiveDraft | null) => {
+    saveDraft(d)
+    setLiveState(d)
+  }
+  function startWorkout(plan: Workout) {
+    if (live && !window.confirm('A workout is already in progress. Replace it?')) {
+      setLiveMin(false)
+      return
+    }
+    setLive(startFrom(plan, uid()))
+    setLiveMin(false)
+  }
 
   // Android back button: go back to Dashboard, then exit the app.
   useEffect(() => {
     if (!isNative) return
     const sub = CapApp.addListener('backButton', () => {
       if (snapOpen) setSnapOpen(false)
+      else if (live && !liveMin) setLiveMin(true)
       else if (moreOpen) setMoreOpen(false)
       else if (tab !== 'dashboard') setTab('dashboard')
       else void CapApp.exitApp()
@@ -98,7 +116,7 @@ function App() {
     return () => {
       void sub.then((h) => h.remove())
     }
-  }, [tab, snapOpen, moreOpen])
+  }, [tab, snapOpen, moreOpen, live, liveMin])
 
   // Cloud sync: on sign-in pull/merge this account's data; on sign-out stop.
   useEffect(() => {
@@ -146,6 +164,7 @@ function App() {
     setCoachMessages([])
     setUsage(EMPTY_USAGE)
     setBodyWeights([])
+    setLive(null)
   }
 
   function addMeal(meal: Meal) {
@@ -240,7 +259,10 @@ function App() {
   }
 
   const activePhase = phases.find((p) => !p.endDate)
-  const sortedWorkouts = [...workouts].sort((a, b) => (a.date < b.date ? 1 : -1))
+  // Newest day first; within a day, logged sessions (latest first) before plans.
+  const sortedWorkouts = [...workouts].sort(
+    (a, b) => b.date.localeCompare(a.date) || (b.session?.finishedAt ?? '').localeCompare(a.session?.finishedAt ?? ''),
+  )
   const aiAvailable = backendStatus.ok
   const tokenGetter = firebaseEnabled ? getIdToken : undefined
 
@@ -315,6 +337,7 @@ function App() {
                   calories={calories}
                   bodyWeights={bodyWeights}
                   onSaveWorkout={(w) => setWorkouts([w, ...workouts])}
+                  onStartWorkout={startWorkout}
                   onLog={(l) => setLogs([l, ...logs].slice(0, 200))}
                   recordUsage={recordUsage}
                   getIdToken={tokenGetter}
@@ -339,6 +362,8 @@ function App() {
               {tab === 'history' && (
                 <History
                   workouts={sortedWorkouts}
+                  unit={weightUnit}
+                  onStart={startWorkout}
                   onDelete={(id) => setWorkouts(workouts.filter((w) => w.id !== id))}
                   onUpdate={(updated) =>
                     setWorkouts(workouts.map((w) => (w.id === updated.id ? updated : w)))
@@ -446,6 +471,24 @@ function App() {
           </AnimatePresence>
         </div>
       </main>
+      <AnimatePresence>
+        {live && (
+          <LiveWorkout
+            key={live.workout.id}
+            draft={live}
+            setDraft={setLive}
+            minimized={liveMin}
+            setMinimized={setLiveMin}
+            history={workouts}
+            unit={weightUnit}
+            onFinish={(w) => {
+              setWorkouts([w, ...workouts])
+              setLiveMin(false)
+              setTab('history')
+            }}
+          />
+        )}
+      </AnimatePresence>
       <BottomNav tab={tab} setTab={setTab} isAdmin={adminCheck.isAdmin} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />
       <SnapMeal
         open={snapOpen}

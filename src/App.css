@@ -3537,3 +3537,515 @@ a,
     justify-content: center;
   }
 }
+
+/* =====================================================================
+   Live workout (2026-12-18): full-screen logging, rest timer, summary.
+   ===================================================================== */
+
+.live {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-0);
+  padding-top: var(--safe-top);
+}
+
+.live__bar {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bar-bg);
+}
+
+.live__icon-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--inset);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.live__title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: center;
+}
+.live__title strong {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live__title span {
+  font-size: 13px;
+  color: var(--text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.live__finish {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.live__finish:active,
+.live__icon-btn:active {
+  transform: scale(0.96);
+}
+
+.live__progress {
+  height: 3px;
+  background: var(--inset);
+}
+.live__progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.3s ease-out;
+}
+
+.live__scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 16px calc(140px + var(--safe-bottom));
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.live-ex {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px 14px 12px;
+  margin-bottom: 14px;
+}
+
+.live-ex__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.live-ex__head h3 {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.live-ex__target {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-mute);
+  font-variant-numeric: tabular-nums;
+}
+.live-ex__last,
+.live-ex__notes {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.live-ex__hint {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.live-set {
+  display: grid;
+  grid-template-columns: 36px 1fr 1fr 52px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.live-set--head {
+  padding: 0 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+}
+.live-set--head span {
+  text-align: center;
+}
+
+.live-set__num {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--inset);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-set__input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-hi);
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.live-set__input::placeholder {
+  color: var(--text-mute);
+  font-weight: 500;
+  opacity: 0.75;
+}
+.live-set__input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.live-set__check {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-hi);
+  color: var(--text-mute);
+  cursor: pointer;
+  transition: background 0.15s ease-out, color 0.15s ease-out, transform 0.1s ease-out;
+}
+.live-set__check:active {
+  transform: scale(0.94);
+}
+
+.live-set.is-done .live-set__check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.live-set.is-done .live-set__input {
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+.live-set.is-done .live-set__num {
+  background: var(--accent);
+  color: #fff;
+}
+
+.live-ex__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--inset);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.live__discard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  color: var(--rose, #a3354d);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- Rest timer ---- */
+.rest {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 95;
+  padding: 0 16px calc(12px + var(--safe-bottom));
+  background: var(--surface-hi);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -10px 30px -12px rgba(20, 24, 15, 0.3);
+}
+.rest__track {
+  height: 4px;
+  margin: 0 -16px 10px;
+  background: var(--inset);
+}
+.rest__track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.5s linear;
+}
+.rest__row {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px auto;
+  align-items: center;
+  gap: 8px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.rest__time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+.rest__time span {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+}
+.rest__time strong {
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rest.is-over .rest__time strong {
+  font-size: 24px;
+  color: var(--accent);
+}
+.rest__btn {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--inset);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.rest__btn:disabled {
+  opacity: 0.4;
+}
+.rest__btn--skip {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---- Minimized bar ---- */
+.live-mini {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(16px + var(--safe-bottom));
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  box-shadow: 0 10px 30px -10px rgba(20, 50, 35, 0.6);
+  cursor: pointer;
+}
+.live-mini__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #9fe0b8;
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+.live-mini__name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-mini__time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (max-width: 720px) {
+  .live-mini {
+    bottom: calc(80px + var(--safe-bottom));
+  }
+}
+
+/* ---- Summary ---- */
+.live-scrim {
+  display: block;
+  z-index: 96;
+}
+.live-summary {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 97;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 20px calc(20px + var(--safe-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--surface-hi);
+  box-shadow: 0 -12px 40px -12px rgba(20, 24, 15, 0.35);
+}
+.live-summary h2 {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 400;
+}
+.live-summary__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 18px 0;
+}
+.live-summary__stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 8px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+}
+.live-summary__stats strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.live-summary__stats span {
+  font-size: 12px;
+  color: var(--text-mute);
+}
+.live-summary__prs {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0;
+}
+.live-summary__prs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(76, 108, 34, 0.12);
+  color: var(--lime);
+  font-size: 15px;
+}
+.live-summary__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.live-summary__actions .btn {
+  justify-content: center;
+  min-height: 52px;
+}
+
+/* ---- History: logged sets ---- */
+.history__sets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.history__pr {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(76, 108, 34, 0.12);
+  color: var(--lime);
+  font-size: 12px;
+  font-weight: 700;
+}
+.history__footer {
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-mini__dot {
+    animation: none;
+  }
+  .live__progress span,
+  .rest__track span,
+  .live-set__check {
+    transition: none;
+  }
+}
+
+/* Plan footer: Start workout is the one primary action — full width; the rest share a row. */
+.planner__output-footer {
+  flex-wrap: wrap;
+}
+.planner__output-footer .btn {
+  flex: 1 1 0;
+  justify-content: center;
+  white-space: nowrap;
+}
+.planner__output-footer .btn:first-child {
+  flex-basis: 100%;
+  min-height: 52px;
+}

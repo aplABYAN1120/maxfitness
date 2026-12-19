@@ -17,6 +17,7 @@ import { generateWorkout } from '../lib/planner'
 import { generateAIWorkout, buildUserContext, type UsageInfo } from '../lib/api'
 import { todayISO, uid } from '../storage'
 import { Button, Card, EmptyState, Field, Pill, SectionHeader, itemVariants } from './ui'
+import { Icon } from './Icon'
 
 interface Props {
   aiAvailable: boolean
@@ -27,6 +28,7 @@ interface Props {
   calories: CalorieEntry[]
   bodyWeights?: BodyWeightEntry[]
   onSaveWorkout: (w: Workout) => void
+  onStartWorkout: (w: Workout) => void
   onLog: (l: PlannerLog) => void
   recordUsage: (kind: 'workout' | 'coach' | 'insights' | 'meal', usage: UsageInfo) => void
   getIdToken?: () => Promise<string | null>
@@ -64,6 +66,7 @@ export function Planner({
   calories,
   bodyWeights,
   onSaveWorkout,
+  onStartWorkout,
   onLog,
   recordUsage,
   getIdToken,
@@ -270,8 +273,11 @@ export function Planner({
                 ))}
               </ol>
               <div className="planner__output-footer">
-                <Button onClick={handleSave} variant={saved ? 'ghost' : 'primary'}>
-                  {saved ? 'Saved to history ✓' : 'Save to history'}
+                <Button onClick={() => onStartWorkout(output)}>
+                  <Icon name="play" size={16} /> Start workout
+                </Button>
+                <Button onClick={handleSave} variant="ghost" disabled={saved}>
+                  {saved ? 'Saved as a plan' : 'Save for later'}
                 </Button>
                 <Button variant="ghost" onClick={handleGenerate} disabled={generating}>
                   {generating ? 'Generating…' : 'Try another'}

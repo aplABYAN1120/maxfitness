@@ -1,4 +1,6 @@
-import type { ActivityLevel, BiologicalSex, BodyWeightEntry, CalorieEntry, Phase, PlannerInput, Profile, Supplement, Workout } from '../types'
+import type { ActivityLevel, BiologicalSex, BodyWeightEntry, CalorieEntry, Phase, PlannerInput, Profile, Supplement, WeightUnit, Workout } from '../types'
+import { fmtWeight } from './liveWorkout'
+import { loadFromStorage } from '../storage'
 import { ageFromBirthDate, bmi as computeBmi, bmrMifflinStJeor, tdee as computeTdee } from './body'
 
 export interface UsageInfo {
@@ -52,9 +54,19 @@ export interface BackendUserContext {
     date: string
     name: string
     duration: number
-    exercises: { name: string; sets: number; reps: string; rpe?: number }[]
+    exercises: { name: string; sets: number; reps: string; rpe?: number; done?: string }[]
   }[]
   recentCalories: { date: string; calories: number; protein: number }[]
+}
+
+/** Logged sets as compact text for the AI, in the user's unit: "135lb×10, 135lb×9". */
+function performedText(e: Workout['exercises'][number], unit: WeightUnit): string | undefined {
+  const sets = (e.log ?? []).filter((s) => s.done && s.reps)
+  if (!sets.length) return undefined
+  return sets
+    .slice(0, 8)
+    .map((s) => (s.weightKg ? `${fmtWeight(s.weightKg, unit)}${unit}×${s.reps}` : `${s.reps}`))
+    .join(', ')
 }
 
 export function buildUserContext(args: {
@@ -65,6 +77,7 @@ export function buildUserContext(args: {
   profile?: Profile
   bodyWeights?: BodyWeightEntry[]
 }): BackendUserContext {
+  const unit = loadFromStorage<WeightUnit>('weightUnit', 'lb')
   const activePhase = args.phases.find((p) => !p.endDate)
   const body = buildBodyContext(args.profile, args.bodyWeights)
   return {
@@ -88,9 +101,8 @@ export function buildUserContext(args: {
         name: e.name,
         sets: e.sets,
         reps: e.reps,
-        rpe: typeof (e as Workout['exercises'][number] & { rpe?: number }).rpe === 'number'
-          ? (e as Workout['exercises'][number] & { rpe?: number }).rpe
-          : undefined,
+        rpe: typeof e.rpe === 'number' ? e.rpe : undefined,
+        done: performedText(e, unit),
       })),
     })),
     recentCalories: args.calories.slice(0, 14).map((c) => ({
