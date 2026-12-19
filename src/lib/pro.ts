@@ -46,6 +46,8 @@ export function useAccount() {
 export type ProState = 'pro' | 'free' | 'unknown'
 export function proStateOf(a: AccountInfo | null): ProState {
   if (!a) return accountsOn ? 'unknown' : 'pro'
+  // Nothing is locked until the server can actually sell Pro (Stripe keys configured).
+  if (!a.billing?.enabled) return 'pro'
   return a.plan === 'pro' ? 'pro' : 'free'
 }
 export function useProState(): ProState {
@@ -71,6 +73,7 @@ export function notifyQuota(status: number, body: unknown) {
   const code = (body as { code?: string } | null)?.code
   if (code !== 'quota_exceeded') return
   if ((body as { plan?: string }).plan === 'pro') return
+  if (!account?.billing?.enabled) return // can't buy yet: keep the plain error message
   if (account) account = { ...account, remaining: 0 }
   openUpgrade("You've used today's free AI requests.")
 }
@@ -107,6 +110,11 @@ export async function waitForPro(getIdToken: Getter, tries = 8): Promise<boolean
     await new Promise((r) => setTimeout(r, 1500))
   }
   return false
+}
+
+/** True once Stripe is configured on the server. */
+export function proOnSale(a: AccountInfo | null) {
+  return !!a?.billing?.enabled
 }
 
 export function fmtPrice(cents: number) {

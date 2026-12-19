@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { Button, Card, Pill, SectionHeader, itemVariants } from './ui'
 import { firebaseEnabled, getIdToken, signOut } from '../lib/firebase'
 import { deleteAccount } from '../lib/api'
-import { canBuyHere, fmtPrice, openBillingPortal, openUpgrade, refreshAccount, useAccount } from '../lib/pro'
+import { canBuyHere, fmtPrice, proOnSale, openBillingPortal, openUpgrade, refreshAccount, useAccount } from '../lib/pro'
 import { isNative } from '../lib/platform'
 import { applyReminder, loadReminder, type ReminderSetting } from '../lib/reminders'
 import { getSyncStatus, onSyncStatus, stopSync, type SyncStatus } from '../lib/cloudSync'
@@ -222,13 +222,19 @@ export function Settings({
                   <p className="card__lede">
                     <strong>{account.remaining}</strong> of {account.limit} free AI requests left today. Resets daily.
                   </p>
-                  <p className="muted">
-                    Pro: 300 AI requests a day, strength charts, and real maintenance calories
-                    {account.billing ? ` from ${fmtPrice(Math.round(account.billing.yearlyCents / 12))}/mo` : ''}.
-                  </p>
-                  <div className="card__footer">
-                    <Button onClick={() => openUpgrade('')}>Upgrade to Pro</Button>
-                  </div>
+                  {proOnSale(account) && account.billing ? (
+                    <>
+                      <p className="muted">
+                        Pro: 300 AI requests a day, strength charts, and real maintenance calories from{' '}
+                        {fmtPrice(Math.round(account.billing.yearlyCents / 12))}/mo.
+                      </p>
+                      <div className="card__footer">
+                        <Button onClick={() => openUpgrade('')}>Upgrade to Pro</Button>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="muted">Pro (coming soon) adds more AI requests each day.</p>
+                  )}
                 </>
               )
             ) : (

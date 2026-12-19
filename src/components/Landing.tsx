@@ -181,11 +181,15 @@ export function Landing() {
               photo logging, history, and the coach, with 10 AI requests a day. Everything that
               was free before Pro existed is still free.
             </p>
-            <p>
-              <strong>Pro is $6.99/month or $39.99/year</strong> and adds 300 AI requests a day,
-              strength progress charts for every lift, and your real maintenance calories worked
-              out from your own logs. Cancel anytime.
-            </p>
+            {import.meta.env.VITE_PRO_LIVE === '1' ? (
+              <p>
+                <strong>Pro is $6.99/month or $39.99/year</strong> and adds 300 AI requests a day,
+                strength progress charts for every lift, and your real maintenance calories worked
+                out from your own logs. Cancel anytime.
+              </p>
+            ) : (
+              <p>An optional Pro plan with more AI each day is coming soon.</p>
+            )}
             <Button onClick={() => setView('signup')}>Get started</Button>
           </div>
         </motion.section>
