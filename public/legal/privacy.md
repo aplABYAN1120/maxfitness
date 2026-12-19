@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective Date: 2026-05-11**
+**Effective Date: 2026-12-18**
 
 > **Heads up:** This document is written in plain English to be readable, not airtight. It is **not a substitute for professional legal advice**. If you need legal certainty for your situation, talk to a lawyer.
 
@@ -51,8 +51,9 @@ MAXfitness is operated by an individual founder. Contact: **abyans@gmail.com**.
 | **Firebase Hosting** | Serves the web app | Google |
 | **Google Cloud Run** | Backend that proxies AI requests | Google |
 | **Google Gemini API** | AI workouts, meal photo analysis, coach chat | Google |
+| **Stripe** | Payments for MAXfitness Pro (only if you subscribe) | Stripe, Inc. |
 
-That's the entire list. All of our infrastructure currently runs on Google Cloud. Your data may be processed by Google as part of providing these services, under their own privacy terms.
+That's the entire list. Our infrastructure runs on Google Cloud. If you buy Pro, Stripe processes your payment details under [its own privacy policy](https://stripe.com/privacy). We never receive your full card number; we store only your Stripe customer ID and your subscription status, so we know which plan you're on. Your data may be processed by Google as part of providing these services, under their own privacy terms.
 
 ## 4. Your Rights
 

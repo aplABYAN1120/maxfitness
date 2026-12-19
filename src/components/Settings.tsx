@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Button, Card, Pill, SectionHeader, itemVariants } from './ui'
 import { firebaseEnabled, getIdToken, signOut } from '../lib/firebase'
-import { deleteAccount, fetchAccount, type AccountInfo } from '../lib/api'
+import { deleteAccount } from '../lib/api'
+import { canBuyHere, fmtPrice, openBillingPortal, openUpgrade, refreshAccount, useAccount } from '../lib/pro'
 import { isNative } from '../lib/platform'
 import { applyReminder, loadReminder, type ReminderSetting } from '../lib/reminders'
 import { getSyncStatus, onSyncStatus, stopSync, type SyncStatus } from '../lib/cloudSync'
@@ -55,7 +56,9 @@ export function Settings({
   const [signingOut, setSigningOut] = useState(false)
   const [importing, setImporting] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
-  const [account, setAccount] = useState<AccountInfo | null>(null)
+  const account = useAccount()
+  const [billingBusy, setBillingBusy] = useState(false)
+  const [billingError, setBillingError] = useState<string | null>(null)
   const [sync, setSync] = useState<SyncStatus>(getSyncStatus())
   const [delStep, setDelStep] = useState<0 | 1>(0)
   const [delText, setDelText] = useState('')
@@ -73,7 +76,7 @@ export function Settings({
   useEffect(() => onSyncStatus(setSync), [])
   useEffect(() => {
     if (!user) return
-    fetchAccount(getIdToken).then(setAccount).catch(() => setAccount(null))
+    void refreshAccount(getIdToken)
   }, [user])
 
   async function handleDeleteAccount() {
@@ -185,13 +188,47 @@ export function Settings({
             </div>
             {account ? (
               account.plan === 'pro' ? (
-                <p className="card__lede">Unlimited AI workouts, coaching, and meal scans.</p>
+                <>
+                  <p className="card__lede">
+                    {account.limit} AI requests a day, strength charts, and real maintenance calories.
+                  </p>
+                  {account.billing?.status === 'past_due' ? (
+                    <p className="muted">Your last payment didn't go through. Update your card to keep Pro.</p>
+                  ) : null}
+                  {account.billing?.hasCustomer && canBuyHere ? (
+                    <div className="card__footer">
+                      <Button
+                        variant="ghost"
+                        disabled={billingBusy}
+                        onClick={async () => {
+                          setBillingBusy(true)
+                          setBillingError(null)
+                          try {
+                            await openBillingPortal(getIdToken)
+                          } catch (e) {
+                            setBillingError(e instanceof Error ? e.message : 'Could not open billing.')
+                            setBillingBusy(false)
+                          }
+                        }}
+                      >
+                        {billingBusy ? 'Opening…' : 'Manage subscription'}
+                      </Button>
+                    </div>
+                  ) : null}
+                  {billingError ? <p className="muted" role="alert">{billingError}</p> : null}
+                </>
               ) : (
                 <>
                   <p className="card__lede">
                     <strong>{account.remaining}</strong> of {account.limit} free AI requests left today. Resets daily.
                   </p>
-                  <p className="muted">Pro (coming soon) unlocks unlimited AI.</p>
+                  <p className="muted">
+                    Pro: 300 AI requests a day, strength charts, and real maintenance calories
+                    {account.billing ? ` from ${fmtPrice(Math.round(account.billing.yearlyCents / 12))}/mo` : ''}.
+                  </p>
+                  <div className="card__footer">
+                    <Button onClick={() => openUpgrade('')}>Upgrade to Pro</Button>
+                  </div>
                 </>
               )
             ) : (

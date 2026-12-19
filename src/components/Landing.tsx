@@ -103,7 +103,7 @@ export function Landing() {
           </h1>
           <p className="landing__lead">
             MAXfitness plans your workouts, logs your meals by photo, and adapts every session
-            to your phase, RPE, and calorie target. One app. No subscriptions. No bullshit.
+            to your phase, RPE, and calorie target. One app. Free to start. No ads, no bullshit.
           </p>
           <div className="landing__cta">
             <Button onClick={() => setView('signup')}>Get started — free</Button>
@@ -116,7 +116,7 @@ export function Landing() {
             <span className="muted">•</span>
             <span className="muted">Works on iOS and Android</span>
             <span className="muted">•</span>
-            <span className="muted">Free forever</span>
+            <span className="muted">Free plan, no card needed</span>
           </div>
         </motion.section>
 
@@ -175,11 +175,16 @@ export function Landing() {
           transition={{ duration: 0.4 }}
         >
           <div className="landing__pricing-card">
-            <h2>Free. Forever.</h2>
+            <h2>Free to start. Pro when you want more.</h2>
             <p>
-              No paywalls. No "premium tier" locked behind a credit card. Everything you see
-              here is free. If MAXfitness ever charges, it'll only be for new features added on
-              top — what's here today stays free.
+              The free plan covers AI workout plans, live set logging with a rest timer, meal
+              photo logging, history, and the coach, with 10 AI requests a day. Everything that
+              was free before Pro existed is still free.
+            </p>
+            <p>
+              <strong>Pro is $6.99/month or $39.99/year</strong> and adds 300 AI requests a day,
+              strength progress charts for every lift, and your real maintenance calories worked
+              out from your own logs. Cancel anytime.
             </p>
             <Button onClick={() => setView('signup')}>Get started</Button>
           </div>

@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { ProLock } from './ProLock'
+import { useProState } from '../lib/pro'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { BodyWeightEntry, CalorieEntry, Meal, Phase, WeightUnit } from '../types'
 import { adaptiveMaintenance } from '../lib/progress'
@@ -42,6 +44,7 @@ export function Calories({
   const todayMeals: Meal[] = today?.meals?.slice().sort((a, b) => (a.ts < b.ts ? 1 : -1)) ?? []
   const avg7 = last7.length > 0 ? Math.round(last7.reduce((s, e) => s + e.calories, 0) / last7.length) : 0
   const target = activePhase?.targetCalories ?? 0
+  const pro = useProState()
   const adaptive = useMemo(
     () => adaptiveMaintenance(entries, bodyWeights, activePhase?.type),
     [entries, bodyWeights, activePhase?.type],
@@ -77,7 +80,25 @@ export function Calories({
         }
       />
 
-      {adaptive && (
+      {adaptive && pro === 'free' && (
+        <motion.div variants={itemVariants}>
+          <ProLock
+            title="Your real maintenance is ready"
+            body={`Pro works it out from your last ${adaptive.days} days of food and ${adaptive.weighIns} weigh-ins, then suggests a target for your phase.`}
+            reason="Real maintenance calories are part of Pro."
+          >
+            <Card className="adaptive">
+              <div className="adaptive__head">
+                <span className="adaptive__label">Your real maintenance</span>
+                <strong>2,••• kcal/day</strong>
+              </div>
+              <p className="muted">Based on your food logs and weigh-ins.</p>
+            </Card>
+          </ProLock>
+        </motion.div>
+      )}
+
+      {adaptive && pro !== 'free' && (
         <motion.div variants={itemVariants}>
           <Card className="adaptive">
             <div className="adaptive__head">

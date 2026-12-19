@@ -1,3 +1,4 @@
+import { notifyQuota } from './pro'
 import type { ActivityLevel, BiologicalSex, BodyWeightEntry, CalorieEntry, Phase, PlannerInput, Profile, Supplement, WeightUnit, Workout } from '../types'
 import { fmtWeight } from './liveWorkout'
 import { loadFromStorage } from '../storage'
@@ -216,6 +217,7 @@ async function adminFetch<T>(path: string, getIdTokenFn?: () => Promise<string |
   const r = await fetch(`${API_BASE}${path}`, { headers: await authHeader(getIdTokenFn) })
   if (!r.ok) {
     const err = await r.json().catch(() => ({ error: r.statusText }))
+    notifyQuota(r.status, err)
     throw new Error((err as { error?: string }).error || `${path} failed (${r.status})`)
   }
   return (await r.json()) as T
@@ -265,6 +267,7 @@ export async function generateAIWorkout(
   })
   if (!r.ok) {
     const err = await r.json().catch(() => ({ error: r.statusText }))
+    notifyQuota(r.status, err)
     throw new Error((err as { error?: string }).error || `Workout request failed (${r.status})`)
   }
   const data = (await r.json()) as {
@@ -285,6 +288,7 @@ export async function parseMealText(
   })
   if (!r.ok) {
     const err = await r.json().catch(() => ({ error: r.statusText }))
+    notifyQuota(r.status, err)
     throw new Error((err as { error?: string }).error || `Meal parse failed (${r.status})`)
   }
   return (await r.json()) as { meal: MealAnalysis; usage: UsageInfo }
@@ -310,6 +314,7 @@ export async function improveWorkout(
   })
   if (!r.ok) {
     const err = await r.json().catch(() => ({ error: r.statusText }))
+    notifyQuota(r.status, err)
     throw new Error((err as { error?: string }).error || `Improve failed (${r.status})`)
   }
   const data = (await r.json()) as {
@@ -332,6 +337,7 @@ export async function analyzeMeal(
   })
   if (!r.ok) {
     const err = await r.json().catch(() => ({ error: r.statusText }))
+    notifyQuota(r.status, err)
     throw new Error((err as { error?: string }).error || `Meal analysis failed (${r.status})`)
   }
   return (await r.json()) as { meal: MealAnalysis; usage: UsageInfo }
@@ -348,6 +354,7 @@ export async function fetchInsights(
   })
   if (!r.ok) {
     const err = await r.json().catch(() => ({ error: r.statusText }))
+    notifyQuota(r.status, err)
     throw new Error((err as { error?: string }).error || `Insights request failed (${r.status})`)
   }
   return (await r.json()) as { insights: InsightsResponse; usage: UsageInfo }
@@ -366,6 +373,7 @@ export async function* streamCoach(
 
   if (!r.ok || !r.body) {
     const err = await r.json().catch(() => ({ error: r.statusText }))
+    notifyQuota(r.status, err)
     throw new Error((err as { error?: string }).error || `Coach request failed (${r.status})`)
   }
 
@@ -405,6 +413,14 @@ export interface AccountInfo {
   usedToday: number
   limit: number
   remaining: number
+  billing?: {
+    enabled: boolean
+    status: string | null
+    hasCustomer: boolean
+    monthlyCents: number
+    yearlyCents: number
+    currency: string
+  }
 }
 
 export async function fetchAccount(getIdTokenFn?: () => Promise<string | null>): Promise<AccountInfo> {
@@ -418,6 +434,7 @@ export async function deleteAccount(getIdTokenFn?: () => Promise<string | null>)
   const r = await fetch(`${API_BASE}/api/account`, { method: 'DELETE', headers: await authHeader(getIdTokenFn) })
   if (!r.ok) {
     const err = await r.json().catch(() => ({ error: r.statusText }))
+    notifyQuota(r.status, err)
     throw new Error((err as { error?: string }).error || `Delete failed (${r.status})`)
   }
 }

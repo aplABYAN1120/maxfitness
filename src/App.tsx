@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import './App.css'
 import { saveToStorage, todayISO, useLocalStorage } from './storage'
@@ -38,6 +38,8 @@ import { Admin } from './components/Admin'
 import { useIsAdmin } from './hooks/useIsAdmin'
 import { sectionVariants } from './components/ui'
 import { useAuth } from './hooks/useAuth'
+import { UpgradeSheet } from './components/UpgradeSheet'
+import { clearAccount, refreshAccount, waitForPro } from './lib/pro'
 import { firebaseEnabled, getIdToken } from './lib/firebase'
 import { checkBackend, type UsageInfo } from './lib/api'
 import { uid } from './storage'
@@ -118,6 +120,40 @@ function App() {
       void sub.then((h) => h.remove())
     }
   }, [tab, snapOpen, moreOpen, live, liveMin])
+
+  // Plan (free/pro) for the signed-in account.
+  useEffect(() => {
+    if (!firebaseEnabled) {
+      if (import.meta.env.DEV) void refreshAccount(undefined)
+      return
+    }
+    if (auth.user) void refreshAccount(getIdToken)
+    else if (!auth.loading) clearAccount()
+  }, [auth.user?.uid, auth.loading])
+
+  // Back from Stripe Checkout: confirm the upgrade once the webhook has landed.
+  const [proToast, setProToast] = useState<string | null>(null)
+  const [returnedFromCheckout] = useState(() => {
+    const q = new URLSearchParams(window.location.search)
+    const flag = q.get('upgraded') === '1'
+    if (flag || q.get('upgrade')) window.history.replaceState(null, '', window.location.pathname)
+    return flag
+  })
+  const checkoutHandled = useRef(false)
+  useEffect(() => {
+    if (!returnedFromCheckout || checkoutHandled.current || (firebaseEnabled && !auth.user)) return
+    checkoutHandled.current = true
+    void (async () => {
+      setProToast('Confirming your payment…')
+      const ok = await waitForPro(getIdToken)
+      setProToast(ok ? 'Welcome to Pro. Everything is unlocked.' : 'Payment received. Pro unlocks within a minute; reopen the app if it has not yet.')
+    })()
+  }, [returnedFromCheckout, auth.user])
+  useEffect(() => {
+    if (!proToast || proToast.startsWith('Confirming')) return
+    const t = setTimeout(() => setProToast(null), 7000)
+    return () => clearTimeout(t)
+  }, [proToast])
 
   // Cloud sync: on sign-in pull/merge this account's data; on sign-out stop.
   useEffect(() => {
@@ -500,6 +536,13 @@ function App() {
         )}
       </AnimatePresence>
       <BottomNav tab={tab} setTab={setTab} isAdmin={adminCheck.isAdmin} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />
+      <UpgradeSheet getIdToken={tokenGetter} />
+      {proToast && (
+        <div className="pro-toast" role="status" aria-live="polite">
+          <span>{proToast}</span>
+          <button type="button" aria-label="Dismiss" onClick={() => setProToast(null)}>×</button>
+        </div>
+      )}
       <SnapMeal
         open={snapOpen}
         onClose={() => setSnapOpen(false)}

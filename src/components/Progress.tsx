@@ -1,6 +1,7 @@
 // Strength progress: every logged exercise with a sparkline, and a detail chart
 // of estimated 1-rep max per session. Built only from sets the user logged.
 import { useMemo, useState } from 'react'
+import { ProLock } from './ProLock'
 import { motion } from 'framer-motion'
 import type { WeightUnit, Workout } from '../types'
 import { type ExerciseProgress, exerciseProgress } from '../lib/progress'
@@ -122,7 +123,7 @@ function TrendChart({ ex, unit }: { ex: ExerciseProgress; unit: WeightUnit }) {
   )
 }
 
-export function Progress({ workouts, unit, onStartTraining }: Props) {
+function ProgressInner({ workouts, unit, onStartTraining }: Props) {
   const list = useMemo(() => exerciseProgress(workouts), [workouts])
   const [openName, setOpenName] = useState<string | null>(null)
   const open = list.find((x) => x.name === openName) ?? null
@@ -228,5 +229,21 @@ export function Progress({ workouts, unit, onStartTraining }: Props) {
         ))}
       </motion.ul>
     </>
+  )
+}
+
+/** Strength charts are a Pro feature. Free users with logged lifts see them blurred behind an unlock card. */
+export function Progress(props: Props) {
+  const hasLifts = useMemo(() => exerciseProgress(props.workouts).length > 0, [props.workouts])
+  const inner = <ProgressInner {...props} />
+  if (!hasLifts) return inner
+  return (
+    <ProLock
+      title="See your strength climb"
+      body="Pro charts your estimated 1-rep max for every lift you log, with personal bests and a session-by-session history."
+      reason="Strength progress charts are part of Pro."
+    >
+      {inner}
+    </ProLock>
   )
 }
