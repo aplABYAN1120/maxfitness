@@ -38,6 +38,8 @@ import { Admin } from './components/Admin'
 import { useIsAdmin } from './hooks/useIsAdmin'
 import { sectionVariants } from './components/ui'
 import { useAuth } from './hooks/useAuth'
+import { ConfirmDialog } from './components/ConfirmDialog'
+import { askConfirm } from './lib/confirm'
 import { UpgradeSheet } from './components/UpgradeSheet'
 import { clearAccount, refreshAccount, waitForPro } from './lib/pro'
 import { firebaseEnabled, getIdToken } from './lib/firebase'
@@ -97,8 +99,17 @@ function App() {
     saveDraft(d)
     setLiveState(d)
   }
-  function startWorkout(plan: Workout) {
-    if (live && !window.confirm('A workout is already in progress. Replace it?')) {
+  async function startWorkout(plan: Workout) {
+    if (
+      live &&
+      !(await askConfirm({
+        title: 'Replace your workout in progress?',
+        body: 'Sets you logged in it so far will be lost.',
+        confirmLabel: 'Replace',
+        cancelLabel: 'Keep it',
+        danger: true,
+      }))
+    ) {
       setLiveMin(false)
       return
     }
@@ -284,7 +295,14 @@ function App() {
     if (typeof parsed.version !== 'number') {
       throw new Error('File is not a MAXfitness backup.')
     }
-    if (!window.confirm('This will overwrite your current data. Continue?')) {
+    if (
+      !(await askConfirm({
+        title: 'Restore this backup?',
+        body: 'It replaces the data currently in the app. This cannot be undone.',
+        confirmLabel: 'Restore',
+        danger: true,
+      }))
+    ) {
       return
     }
     for (const k of EXPORT_KEYS) {
@@ -537,6 +555,7 @@ function App() {
       </AnimatePresence>
       <BottomNav tab={tab} setTab={setTab} isAdmin={adminCheck.isAdmin} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />
       <UpgradeSheet getIdToken={tokenGetter} />
+      <ConfirmDialog />
       {proToast && (
         <div className="pro-toast" role="status" aria-live="polite">
           <span>{proToast}</span>

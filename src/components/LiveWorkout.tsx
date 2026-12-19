@@ -1,6 +1,7 @@
 // Live workout screen: log weight × reps per set, auto rest timer, PRs on finish.
 // Designed for one-handed use between sets: big targets, last-time numbers
 // pre-filled (one tap to log a repeat), no prompts or interruptions.
+import { askConfirm } from '../lib/confirm'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { WeightUnit, Workout } from '../types'
@@ -227,9 +228,9 @@ export function LiveWorkout({ draft, setDraft, minimized, setMinimized, history,
     void scheduleRestNotice(null)
   }
 
-  function onFinishTap() {
+  async function onFinishTap() {
     if (doneSets === 0) {
-      if (window.confirm('No sets logged yet. Discard this workout?')) discard()
+      if (await askConfirm({ title: 'No sets logged yet', body: 'Discard this workout?', confirmLabel: 'Discard', cancelLabel: 'Keep going', danger: true })) discard()
       return
     }
     setSummary(finish(draft, history, todayISO()))
@@ -406,7 +407,9 @@ export function LiveWorkout({ draft, setDraft, minimized, setMinimized, history,
         <button
           type="button"
           className="live__discard"
-          onClick={() => window.confirm('Discard this workout? Logged sets will be lost.') && discard()}
+          onClick={async () => {
+            if (await askConfirm({ title: 'Discard this workout?', body: 'Sets you logged in this session will be lost.', confirmLabel: 'Discard', cancelLabel: 'Keep going', danger: true })) discard()
+          }}
         >
           <Icon name="trash" size={16} /> Discard workout
         </button>

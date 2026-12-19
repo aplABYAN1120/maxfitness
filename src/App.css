@@ -4676,3 +4676,48 @@ a,
 .chips--stack .chip span {
   white-space: nowrap;
 }
+
+/* In-app confirm dialog (replaces window.confirm) */
+.confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.confirm__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+}
+.confirm__box {
+  position: relative;
+  width: min(380px, 100%);
+  padding: 24px 22px 18px;
+  background: var(--surface-hi);
+  border-radius: 22px;
+  box-shadow: 0 24px 60px -20px rgba(20, 24, 15, 0.45);
+}
+.confirm__box h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+.confirm__box p {
+  margin: 8px 0 0;
+  color: var(--text-dim);
+  line-height: 1.45;
+}
+.confirm__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 20px;
+}
+.confirm__actions .btn {
+  min-height: 48px;
+  justify-content: center;
+}

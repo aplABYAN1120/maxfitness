@@ -1,3 +1,4 @@
+import { askConfirm } from '../lib/confirm'
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { WeightUnit, Workout } from '../types'
@@ -137,7 +138,9 @@ export function History({ workouts, onDelete, onUpdate, onStart, unit }: Props) 
                         <Button onClick={() => onStart(w)}>
                           <Icon name="play" size={16} /> {w.session ? 'Do again' : 'Start'}
                         </Button>
-                        <Button variant="danger" onClick={() => window.confirm(`Delete "${w.name}"?`) && onDelete(w.id)}>
+                        <Button variant="danger" onClick={async () => {
+                            if (await askConfirm({ title: `Delete "${w.name}"?`, body: 'This workout and its logged sets will be removed.', confirmLabel: 'Delete', danger: true })) onDelete(w.id)
+                          }}>
                           Delete
                         </Button>
                       </div>

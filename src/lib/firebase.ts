@@ -1,4 +1,4 @@
-import { initializeApp, type FirebaseApp } from 'firebase/app'
+import { initializeApp } from 'firebase/app'
 import {
   getAuth,
   GoogleAuthProvider,
@@ -24,12 +24,10 @@ export const firebaseEnabled = Boolean(
   config.apiKey && config.authDomain && config.projectId && config.appId,
 )
 
-let app: FirebaseApp | null = null
 let auth: Auth | null = null
 
 if (firebaseEnabled) {
-  app = initializeApp(config)
-  auth = getAuth(app)
+  auth = getAuth(initializeApp(config))
 }
 
 export function getFirebaseAuth(): Auth | null {

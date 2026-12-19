@@ -13,10 +13,7 @@ export function useAuth(): AuthState {
   const [loading, setLoading] = useState<boolean>(firebaseEnabled)
 
   useEffect(() => {
-    if (!firebaseEnabled) {
-      setLoading(false)
-      return
-    }
+    if (!firebaseEnabled) return // loading already starts false
     const unsub = subscribeAuth((u) => {
       setUser(u)
       setLoading(false)
