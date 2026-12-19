@@ -371,6 +371,7 @@ function App() {
             >
               {tab === 'dashboard' && (
                 <Dashboard
+                  unit={weightUnit}
                   profile={profile}
                   phases={phases}
                   supplements={supplements}

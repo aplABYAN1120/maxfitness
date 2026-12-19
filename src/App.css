@@ -502,14 +502,12 @@
 .pill {
   display: inline-flex;
   align-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+  font-size: 13px;
+  font-weight: 600;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: rgba(20, 24, 15, 0.04);
+  border: 0;
+  background: rgba(118, 118, 128, 0.12);
   color: var(--text-dim);
 }
 
@@ -5003,4 +5001,184 @@ a,
   .stat__value {
     font-size: 26px;
   }
+}
+
+/* =====================================================================
+   Apple layer (2026-12-19): iOS-native feel. System font on Apple devices,
+   grouped gray canvas, white rounded groups, frosted full-width tab bar,
+   concentric rings. Brand pine stays the tint color.
+   ===================================================================== */
+:root {
+  --ring-eat: #ff5e3a;
+  --ring-protein: #2f7cf6;
+  --ring-train: #24b36b;
+  --ring-carbs: #f5a524;
+  --hairline: rgba(60, 60, 67, 0.16);
+}
+
+/* Home: Summary */
+.sum { display: flex; flex-direction: column; gap: 14px; }
+.sum__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 4px 2px 0; }
+.sum__date { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-mute); }
+.sum__title { margin: 2px 0 0; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; }
+.sum__avatar {
+  width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); font: 600 16px/1 var(--sans);
+  display: grid; place-items: center; flex: none;
+}
+.sum__week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.sum__day { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0 8px; border-radius: 12px; }
+.sum__day.is-today { background: var(--surface); }
+.sum__day.is-today .sum__dow { color: var(--accent); }
+.sum__dow { font-size: 12px; font-weight: 600; color: var(--text-mute); }
+.sum__day.is-future { opacity: 0.45; }
+.miniring { position: relative; display: block; width: 30px; height: 30px; }
+.miniring svg { display: block; }
+.miniring__track { stroke: color-mix(in srgb, var(--ring-eat) 16%, transparent); }
+.miniring__fill { stroke: var(--ring-eat); }
+.miniring__dot {
+  position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+  border-radius: 50%; background: var(--ring-train);
+}
+
+.sum__card.card { border: 0; box-shadow: none; border-radius: 22px; background: var(--surface); }
+.sum__today { padding: 18px 18px 14px; }
+.sum__rings { display: flex; align-items: center; gap: 20px; }
+.ringstack { flex: none; }
+.ringstack__ring--0 .ringstack__track { stroke: color-mix(in srgb, var(--ring-eat) 16%, transparent); }
+.ringstack__ring--0 .ringstack__fill { stroke: var(--ring-eat); }
+.ringstack__ring--1 .ringstack__track { stroke: color-mix(in srgb, var(--ring-protein) 16%, transparent); }
+.ringstack__ring--1 .ringstack__fill { stroke: var(--ring-protein); }
+.ringstack__ring--2 .ringstack__track { stroke: color-mix(in srgb, var(--ring-train) 16%, transparent); }
+.ringstack__ring--2 .ringstack__fill { stroke: var(--ring-train); }
+.sum__legend { margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sum__lg dt { font-size: 14px; font-weight: 600; }
+.sum__lg--eat dt { color: var(--ring-eat); }
+.sum__lg--protein dt { color: var(--ring-protein); }
+.sum__lg--train dt { color: var(--ring-train); }
+.sum__lg dd { margin: 1px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sum__lg dd span { font-size: 15px; font-weight: 600; color: var(--text-mute); letter-spacing: 0; }
+.sum__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 16px; padding-top: 12px; border-top: 0.5px solid var(--hairline);
+}
+.sum__foot p { margin: 0; font-size: 15px; color: var(--text-mute); }
+.sum__foot strong { color: var(--text); font-weight: 650; }
+.sum__snap {
+  display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer;
+  padding: 8px 14px; border-radius: 999px; font: 600 15px/1 var(--sans);
+  background: var(--accent-soft); color: var(--accent);
+}
+.sum__link {
+  display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; padding: 0; cursor: pointer;
+  font: 500 16px/1.2 var(--sans); color: var(--accent);
+}
+.sum__section { margin: 10px 2px 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.sum__sechead { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.sum__sechead .sum__section { margin-top: 10px; }
+
+.sum__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sum__tile {
+  display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 4px; min-width: 0;
+  padding: 14px 14px 13px; border: 0; border-radius: 22px; background: var(--surface);
+  cursor: pointer; font-family: var(--sans); color: var(--text);
+  transition: transform 0.12s ease;
+}
+.sum__tile:active { transform: scale(0.98); }
+.sum__tile-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.sum__tile-label { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; }
+.sum__tile--train .sum__tile-label { color: var(--ring-train); }
+.sum__tile--eat .sum__tile-label { color: var(--ring-eat); }
+.sum__tile--protein .sum__tile-label { color: var(--ring-protein); }
+.sum__tile--carbs .sum__tile-label { color: #c27c00; }
+.sum__tile-chev { color: #c4c4c7; }
+.sum__tile-value {
+  font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.sum__tile-sub { font-size: 13px; color: var(--text-mute); line-height: 1.3; }
+
+/* iOS inset grouped list */
+.ios-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 16px; overflow: hidden; }
+.ios-list > li { position: relative; }
+.ios-list > li + li::before {
+  content: ''; position: absolute; top: 0; right: 0; left: 58px; border-top: 0.5px solid var(--hairline);
+}
+.ios-list__row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 9px 16px;
+  text-align: left; font-family: var(--sans); color: var(--text);
+}
+.ios-list__row--btn { border: 0; background: none; cursor: pointer; }
+.ios-list__row--btn:active { background: rgba(60, 60, 67, 0.08); }
+.ios-list__icon {
+  flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
+  color: #fff; background: #8e8e93;
+}
+.ios-list__icon--workout, .ios-list__icon--history { background: var(--ring-train); }
+.ios-list__icon--meal { background: var(--ring-eat); }
+.ios-list__icon--progress { background: #5856d6; }
+.ios-list__icon--body { background: var(--ring-protein); }
+.ios-list__icon--phases { background: #ff9500; }
+.ios-list__icon--supplements { background: #ff2d55; }
+.ios-list__icon--logs { background: #34aadc; }
+.ios-list__icon--settings, .ios-list__icon--admin { background: #8e8e93; }
+.ios-list__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ios-list__text strong { font-size: 16px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ios-list__text span { font-size: 13px; color: var(--text-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ios-list__detail { flex: none; font-size: 14px; color: var(--text-mute); }
+.ios-list__chev { flex: none; color: #c4c4c7; }
+.ios-list--sheet { margin-top: 4px; }
+
+/* More sheet on the grouped canvas */
+.sheet { background: var(--bg-0) !important; }
+.sheet__head h2 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+
+/* Phones: Apple chrome */
+@media (max-width: 720px) {
+  /* Brand bar is replaced by large titles + the avatar on Summary */
+  .nav { display: none; }
+  .main { padding-top: 14px; }
+
+  /* Full-width frosted tab bar, tint color for the active tab, no pill, no FAB */
+  .bottom-nav {
+    left: 0 !important; right: 0 !important; bottom: 0 !important;
+    border-radius: 0 !important; border: 0 !important;
+    border-top: 0.5px solid var(--hairline) !important;
+    box-shadow: none !important;
+    background: rgba(249, 249, 249, 0.82) !important;
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    padding: 6px 4px calc(4px + var(--safe-bottom)) !important;
+  }
+  .bottom-nav__pill { display: none !important; }
+  .bottom-nav__item { color: #8e8e93 !important; gap: 2px !important; }
+  .bottom-nav__item.is-active { color: var(--accent) !important; }
+  .bottom-nav__icon { background: none !important; height: 28px !important; }
+  .bottom-nav__label { font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: 0.01em; }
+  .bottom-fab { display: none !important; }
+
+  /* Every card on the grouped canvas: white, no border, no shadow */
+  .card, .stat { border: 0 !important; box-shadow: none !important; }
+}
+
+/* Apple large titles: the first header on a screen is the page title, later ones are section headers */
+@media (max-width: 720px) {
+  .section > .section-header:first-child h2 { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+  .section > .section-header:not(:first-child) h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .section > .section-header:first-child { margin-top: 4px; }
+  .section-subtitle { color: var(--text-mute); font-size: 15px; }
+}
+.sum__lg dd span { margin-left: 2px; }
+
+/* iOS-style option buttons: soft gray fill, tinted when selected, no outline */
+@media (max-width: 720px) {
+  .chip { border: 1.5px solid transparent !important; background: rgba(118, 118, 128, 0.09) !important; box-shadow: none !important; border-radius: 14px !important; }
+  .chip:hover { border-color: transparent !important; }
+  .chip.is-active { background: var(--accent-soft) !important; border-color: var(--accent) !important; }
+  .chip.is-active strong, .chip.is-active { color: var(--accent); }
+}
+
+/* Desktop: keep Summary at a readable, app-like width */
+@media (min-width: 721px) {
+  .sum { max-width: 760px; margin: 0 auto; width: 100%; }
 }

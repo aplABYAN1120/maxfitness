@@ -6,15 +6,15 @@
 
 :root {
   /* --- ground & surfaces (0 = page canvas, 3 = highest) --- */
-  --bg-0: #f3f4f0;
-  --bg-1: #f7f8f5;
+  --bg-0: #f2f2f7;
+  --bg-1: #f2f2f7;
   --bg-2: #ffffff;
   --bg-3: #ffffff;
 
   --surface: #ffffff;
   --surface-hi: #ffffff;
-  --border: #e2e5df;
-  --border-hi: #c9cfc5;
+  --border: #e5e5ea;
+  --border-hi: #d1d1d6;
 
   /* washes — subtle ink-on-paper fills, replaces the old white-on-black ones */
   --wash-1: rgba(20, 24, 15, 0.022);
@@ -27,9 +27,9 @@
   --scrim: rgba(20, 24, 15, 0.42);
 
   /* --- ink --- */
-  --text: #14180f;
-  --text-dim: #4b5347;
-  --text-mute: #5a6357; /* darkened from #6f7a6b — 3.8:1 failed AA at 12–13px */
+  --text: #111113;
+  --text-dim: #48484a;
+  --text-mute: #6c6c70; /* darkened from #6f7a6b — 3.8:1 failed AA at 12–13px */
 
   /* --- anchor: deep pine --- */
   --accent: #1f5c40;
@@ -62,7 +62,7 @@
   --radius-lg: 24px;
 
   /* --- type --- */
-  --sans: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Geist', system-ui, 'Segoe UI', Roboto, sans-serif;
   --display: var(--sans);
   --mono: ui-monospace, 'JetBrains Mono', Consolas, monospace;
 

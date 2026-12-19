@@ -57,7 +57,7 @@ if (process.env.ALL) {
   for (const [label, name] of [['Plan', 'train'], ['Coach', 'coach'], ['History', 'history'], ['Body', 'body'], ['Phases', 'phases'], ['Supplements', 'supplements']]) {
     await go(label); await shot('screen-' + name)
   }
-  await page.click('[aria-label="Settings"], .nav__settings'); await wait(1200); await page.evaluate(() => window.scrollTo(0, 0)); await shot('screen-settings')
+  await go('Home'); await page.click('.sum__avatar'); await wait(1200); await page.evaluate(() => window.scrollTo(0, 0)); await shot('screen-settings')
   await go('Dashboard')
   await page.evaluate(() => [...document.querySelectorAll('.bottom-nav button')].find((b) => b.innerText.trim() === 'More')?.click()); await wait(900)
   await shot('screen-more')

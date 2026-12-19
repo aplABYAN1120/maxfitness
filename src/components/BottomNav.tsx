@@ -141,22 +141,24 @@ export function BottomNav({ tab, setTab, isAdmin, moreOpen, setMoreOpen, onSnap 
                   <Icon name="close" size={20} />
                 </button>
               </div>
-              <div className="sheet__grid">
+              <ul className="ios-list ios-list--sheet">
                 {secondary.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`sheet__item ${tab === s.id ? 'is-active' : ''}`}
-                    onClick={() => go(s.id)}
-                  >
-                    <span className="sheet__item-icon"><Icon name={s.icon} /></span>
-                    <span className="sheet__item-text">
-                      <strong>{s.label}</strong>
-                      <span>{s.hint}</span>
-                    </span>
-                  </button>
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      className={`ios-list__row ios-list__row--btn ${tab === s.id ? 'is-active' : ''}`}
+                      onClick={() => go(s.id)}
+                    >
+                      <span className={`ios-list__icon ios-list__icon--${s.id}`} aria-hidden="true"><Icon name={s.icon} size={17} /></span>
+                      <span className="ios-list__text">
+                        <strong>{s.label}</strong>
+                        <span>{s.hint}</span>
+                      </span>
+                      <Icon name="chevron" size={15} className="ios-list__chev" />
+                    </button>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </motion.div>
           </>
         )}
