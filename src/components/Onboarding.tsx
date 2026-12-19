@@ -65,7 +65,7 @@ export function Onboarding({ initialName, onComplete }: Props) {
   // Step 3 — body
   const [sex, setSex] = useState<BiologicalSex | ''>('')
   const [birthDate, setBirthDate] = useState('')
-  const [heightUnit, setHeightUnit] = useState<'cm' | 'ft'>('cm')
+  const [heightUnit, setHeightUnit] = useState<'cm' | 'ft'>('ft') // matches the lb default
   const [heightCm, setHeightCm] = useState<string>('')
   const [heightFt, setHeightFt] = useState<string>('')
   const [heightIn, setHeightIn] = useState<string>('')
@@ -117,6 +117,12 @@ export function Onboarding({ initialName, onComplete }: Props) {
   const tdeeKcal = useMemo(() => tdee(bmrKcal, activity), [bmrKcal, activity])
 
   const bodyComplete = Boolean(sex && birthDate && resolvedHeightCm && resolvedCurrentKg && age)
+  const missingBody = [
+    !sex && 'sex',
+    !(birthDate && age) && 'date of birth',
+    !resolvedHeightCm && 'height',
+    !resolvedCurrentKg && 'current weight',
+  ].filter(Boolean) as string[]
 
   function pickPhase(p: PhaseType) {
     setPhaseType(p)
@@ -126,7 +132,7 @@ export function Onboarding({ initialName, onComplete }: Props) {
     }
   }
 
-  function finish() {
+  function finish(skip = skipPhase) {
     const profile: Profile = {
       name: name.trim(),
       goal: goal.trim(),
@@ -146,7 +152,7 @@ export function Onboarding({ initialName, onComplete }: Props) {
         : tdeeKcal
           ? targetCaloriesFromTDEE(tdeeKcal, phaseType)
           : opt.defaultKcal
-    const phase: Phase | undefined = skipPhase
+    const phase: Phase | undefined = skip
       ? undefined
       : {
           id: uid(),
@@ -227,7 +233,7 @@ export function Onboarding({ initialName, onComplete }: Props) {
           >
             <h1>What's your goal?</h1>
             <p className="muted">Pick the one that fits best. You can change this anytime.</p>
-            <div className="chips chips--small">
+            <div className="chips chips--small chips--stack">
               {GOAL_OPTS.map((g) => (
                 <button
                   key={g}
@@ -257,7 +263,7 @@ export function Onboarding({ initialName, onComplete }: Props) {
             transition={stepTransition}
           >
             <h1>About you.</h1>
-            <p className="muted">These shape your calorie target and let Coach calibrate to your body. Stored locally — never shared.</p>
+            <p className="muted">These shape your calorie target and let Coach calibrate to your body. Private to your account, never sold or shared.</p>
 
             <Field label="Sex">
               <div className="chips chips--small">
@@ -413,7 +419,7 @@ export function Onboarding({ initialName, onComplete }: Props) {
             </div>
 
             <Field label="Activity level">
-              <div className="chips chips--small">
+              <div className="chips chips--small chips--stack">
                 {ACTIVITY_OPTS.map((a) => (
                   <button
                     key={a.id}
@@ -436,6 +442,11 @@ export function Onboarding({ initialName, onComplete }: Props) {
               </div>
             )}
 
+            {!bodyComplete && (
+              <p className="onboarding__missing" role="status">
+                Add your {missingBody.length > 1 ? missingBody.slice(0, -1).join(', ') + ' and ' + missingBody[missingBody.length - 1] : missingBody[0]} to continue.
+              </p>
+            )}
             <div className="onboarding__actions">
               <Button variant="ghost" onClick={() => setStep(2)}>Back</Button>
               <Button onClick={() => setStep(4)} disabled={!bodyComplete}>Continue</Button>
@@ -506,12 +517,12 @@ export function Onboarding({ initialName, onComplete }: Props) {
               </Field>
             )}
             <div className="onboarding__actions onboarding__actions--split">
-              <Button variant="ghost" onClick={() => { setSkipPhase(true); finish() }}>
+              <Button variant="ghost" onClick={() => { setSkipPhase(true); finish(true) }}>
                 Skip — add later
               </Button>
               <div className="onboarding__actions">
                 <Button variant="ghost" onClick={() => setStep(3)}>Back</Button>
-                <Button onClick={finish} disabled={skipPhase}>
+                <Button onClick={() => finish(false)} disabled={skipPhase}>
                   Start <Pill tone={PHASE_OPTS.find((o) => o.id === phaseType)!.tone}>{phaseType}</Pill>
                 </Button>
               </div>

@@ -58,3 +58,35 @@ Xcode pick your team under Signing & Capabilities and choose Product > Archive.
   added (`@capacitor-firebase/authentication` plus SHA-1/SHA-256 fingerprints in Firebase).
 - Pro subscriptions (Play Billing / App Store in-app purchase) are not built yet. The
   landing page still says "Free forever".
+
+## Getting paid: MAXfitness Pro via Stripe (web)
+
+Built and tested locally (branch app-phase1, backend 2c6d52d, app 402c21f). Pro costs
+$6.99/month or $39.99/year and includes 300 AI requests a day, strength charts, and real
+maintenance calories. Buying happens on mxftness.org; the iPhone home-screen web app uses
+the same page.
+
+**Your steps (about 10 minutes):**
+1. Create a Stripe account at stripe.com. Stripe asks for your ID and the bank account it
+   pays out to. Start in **Test mode** (toggle at the top of the dashboard).
+2. Developers > **API keys**: copy the **Secret key** (`sk_test_...`).
+3. Developers > **Webhooks** > Add endpoint:
+   - URL: `https://maxfitness-backend-190407566952.us-central1.run.app/api/billing/webhook`
+   - Events: `checkout.session.completed`, `customer.subscription.created`,
+     `customer.subscription.updated`, `customer.subscription.deleted`
+   - Copy the **Signing secret** (`whsec_...`).
+4. Settings > Billing > **Customer portal**: click Save/Activate. Users need this to cancel
+   their subscription or update their card.
+5. Run this, and paste the two keys when asked (they are never shown or saved to disk):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File C:\Users\abyan\projects\maxfitness-backend\scripts\set-stripe-secrets.ps1
+```
+
+6. Tell Claude "keys saved". Claude connects the secrets to Cloud Run, deploys the backend
+   and the website, then tests a payment with Stripe's test card.
+7. To go live: repeat steps 2-5 in **Live mode** (keys start with `sk_live_` and the live
+   `whsec_`).
+
+The website stays on the free version until step 6, so nothing gets locked before
+people can actually buy Pro.

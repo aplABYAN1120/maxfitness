@@ -39,6 +39,16 @@ export function Dashboard({
   const intake = todayLog?.calories ?? 0
   const intakePct = target > 0 ? Math.min(100, Math.round((intake / target) * 100)) : 0
 
+  // First-run checklist: the three things that make the app useful. Hidden once all are done.
+  const steps = [
+    { done: workouts.length > 0, label: 'Get your first workout', hint: 'AI builds it for your goal and equipment.', action: () => onJump('plan'), cta: 'Build it' },
+    { done: workouts.some((w) => w.session), label: 'Log your sets', hint: 'Open the workout and tap Start. Sets, reps, rest timer.', action: () => onJump(workouts.length ? 'history' : 'plan'), cta: 'Start' },
+    { done: calories.length > 0, label: 'Log a meal', hint: 'Snap a photo and the AI estimates calories and protein.', action: onOpenSnap, cta: 'Snap' },
+  ]
+  const doneCount = steps.filter((x) => x.done).length
+  const isNew = workouts.length === 0 && calories.length === 0
+  const hasData = workouts.length + calories.length >= 3
+
   return (
     <>
       <motion.div className="hero" variants={itemVariants}>
@@ -64,6 +74,7 @@ export function Dashboard({
             </Button>
           </div>
         </div>
+        {(activePhase || intake > 0) && (
         <motion.div className="hero__panel" variants={itemVariants}>
           <div className="hero__panel-row">
             <span className="hero__panel-label">Phase</span>
@@ -104,9 +115,36 @@ export function Dashboard({
             </div>
           )}
         </motion.div>
+        )}
       </motion.div>
 
-      {aiAvailable && (
+      {doneCount < steps.length && (
+        <motion.div variants={itemVariants}>
+          <Card className="start-here">
+            <div className="start-here__head">
+              <h3>Start here</h3>
+              <span className="start-here__count">{doneCount} of {steps.length}</span>
+            </div>
+            <div className="start-here__bar" aria-hidden="true"><span style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
+            <ol className="start-here__list">
+              {steps.map((x) => (
+                <li key={x.label} className={x.done ? 'is-done' : ''}>
+                  <span className="start-here__check" aria-hidden="true">{x.done ? <Icon name="check" size={16} /> : null}</span>
+                  <span className="start-here__text">
+                    <strong>{x.label}</strong>
+                    {!x.done && <span>{x.hint}</span>}
+                  </span>
+                  {!x.done && (
+                    <button type="button" className="start-here__go" onClick={x.action}>{x.cta}</button>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </motion.div>
+      )}
+
+      {aiAvailable && hasData && (
         <Insights
           profile={profile}
           phases={phases}
@@ -118,6 +156,7 @@ export function Dashboard({
         />
       )}
 
+      {!isNew && (
       <motion.div className="grid grid--stats" variants={itemVariants}>
         <StatCard
           label="Streak"
@@ -139,7 +178,9 @@ export function Dashboard({
           accent="amber"
         />
       </motion.div>
+      )}
 
+      {!isNew && (
       <motion.div className="grid grid--two" variants={itemVariants}>
         <Card className="card--feature">
           <div className="card__header">
@@ -198,6 +239,7 @@ export function Dashboard({
           </div>
         </Card>
       </motion.div>
+      )}
     </>
   )
 }
@@ -225,7 +267,7 @@ function currentStreak({
   // Count consecutive days back from today (or yesterday if today is empty,
   // so a missed today doesn't kill yesterday's streak immediately)
   const today = new Date()
-  let cursor = new Date(today)
+  const cursor = new Date(today)
   let streak = 0
   let allowedSkipsRemaining = 1 // grace day for "haven't logged today yet"
 

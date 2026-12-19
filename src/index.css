@@ -202,6 +202,7 @@ textarea {
 input::placeholder,
 textarea::placeholder {
   color: var(--text-mute);
+  opacity: 0.55; /* clearly lighter than a real value */
 }
 
 input[type='date'],

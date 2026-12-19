@@ -4564,3 +4564,115 @@ a,
     bottom: 24px;
   }
 }
+
+/* =====================================================================
+   First-run polish (2026-12-18): start-here checklist, onboarding hints
+   ===================================================================== */
+.start-here__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.start-here__head h3 {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 400;
+}
+.start-here__count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.start-here__bar {
+  height: 6px;
+  margin: 10px 0 6px;
+  border-radius: 999px;
+  background: var(--inset);
+  overflow: hidden;
+}
+.start-here__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.5s ease;
+}
+.start-here__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.start-here__list li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.start-here__list li:first-child {
+  border-top: 0;
+}
+.start-here__check {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-hi);
+  color: #fff;
+}
+.start-here__list li.is-done .start-here__check {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.start-here__list li.is-done strong {
+  color: var(--text-mute);
+  text-decoration: line-through;
+  font-weight: 500;
+}
+.start-here__text strong {
+  display: block;
+  color: var(--text);
+}
+.start-here__text span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+.start-here__go {
+  min-width: 64px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.onboarding__missing {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.chips--stack {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.chips--stack .chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+}
+.chips--stack .chip span {
+  white-space: nowrap;
+}
