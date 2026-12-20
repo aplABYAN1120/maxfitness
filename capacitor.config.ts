@@ -16,6 +16,11 @@ const config: CapacitorConfig = {
       backgroundColor: '#e9ece7',
       showSpinner: false,
     },
+    FirebaseAuthentication: {
+      // Native Google account picker only; the Firebase JS SDK keeps the session.
+      skipNativeAuth: true,
+      providers: ['google.com'],
+    },
     LocalNotifications: {
       iconColor: '#1f5c40',
     },

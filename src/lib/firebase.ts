@@ -3,6 +3,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithCredential,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut as fbSignOut,
@@ -10,6 +11,7 @@ import {
   type Auth,
   type User,
 } from 'firebase/auth'
+import { isNative } from './platform'
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -44,6 +46,16 @@ export function subscribeAuth(cb: (user: User | null) => void): () => void {
 
 export async function signInWithGoogle(): Promise<void> {
   if (!auth) throw new Error('Firebase Auth is not configured.')
+  if (isNative) {
+    // Popups don't work in the app's WebView: sign in with the phone's Google account natively,
+    // then hand the Google ID token to the Firebase JS SDK (skipNativeAuth in capacitor.config).
+    const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication')
+    const res = await FirebaseAuthentication.signInWithGoogle()
+    const idToken = res.credential?.idToken
+    if (!idToken) throw new Error('Google sign-in was cancelled.')
+    await signInWithCredential(auth, GoogleAuthProvider.credential(idToken))
+    return
+  }
   const provider = new GoogleAuthProvider()
   await signInWithPopup(auth, provider)
 }
@@ -60,6 +72,12 @@ export async function signUpWithEmail(email: string, password: string): Promise<
 
 export async function signOut(): Promise<void> {
   if (!auth) return
+  if (isNative) {
+    // Also forget the phone's Google account choice, so the next sign-in can pick another one.
+    await import('@capacitor-firebase/authentication')
+      .then(({ FirebaseAuthentication }) => FirebaseAuthentication.signOut())
+      .catch(() => {})
+  }
   await fbSignOut(auth)
 }
 

@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "190407566952",
+    "project_id": "maxhealth-472718",
+    "storage_bucket": "maxhealth-472718.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:190407566952:android:b4b3eace3a8189210d7ddd",
+        "android_client_info": {
+          "package_name": "org.mxftness.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "190407566952-5rsuvae6g07he01kvjvk8dgvatdd2q2i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "org.mxftness.app",
+            "certificate_hash": "81f36ae4873fb2926ab38bfde7f0f16ef414cf74"
+          }
+        },
+        {
+          "client_id": "190407566952-bj4b8hnhg40ue8havbnjsuqood198lhc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "org.mxftness.app",
+            "certificate_hash": "52c1620da659fdb25a79a495a277ed0a831df1e2"
+          }
+        },
+        {
+          "client_id": "190407566952-gji0gq9mano3so5ejqdpprhqi6kr7u13.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA6Z3NmTn-MNipOEcmeKt5Ey1h8fL3uQng"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "190407566952-gji0gq9mano3so5ejqdpprhqi6kr7u13.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
