@@ -37,16 +37,10 @@ This data is saved on your device first, so the app works offline. When you're s
 ### Workout and coach context
 - When you generate a workout or chat with the AI coach, relevant context (your goals, recent training, etc.) is **sent to Google's Gemini API**. Same caveats as above.
 
-### Ads in the Android and iPhone apps
-- The **free plan of the mobile apps shows ads** from **Google AdMob**. **MAXfitness Pro removes all ads.** The website does not show ads.
-- To show and measure ads, Google may collect your device's **advertising ID**, IP address, and general device and ad-interaction information, under [Google's privacy policy](https://policies.google.com/privacy) and [how Google uses information from apps that use its services](https://policies.google.com/technologies/partner-sites).
-- In the EU/EEA, UK and Switzerland, the app **asks for your consent** before personalized ads. Everywhere else, you can turn off personalized ads or reset your advertising ID in your phone's settings (Android: Settings → Google → Ads / Privacy → Ads).
-- We never share your workouts, meals, body weight or other fitness data with advertisers.
-
 ### What we do **not** collect
 - No analytics tracking (no Google Analytics, no Mixpanel, no Segment, etc.)
-- No advertising identifiers on the website (the mobile apps' ads are covered above)
-- No third-party trackers or pixels on the website
+- No ads, and no advertising identifiers
+- No third-party trackers or pixels
 - No selling of data — ever
 
 ## 3. Third Parties We Use
@@ -59,7 +53,6 @@ This data is saved on your device first, so the app works offline. When you're s
 | **Google Gemini API** | AI workouts, meal photo analysis, coach chat | Google |
 | **Firebase / Google Cloud database** | Syncs your activity data to your account | Google |
 | **Stripe** | Payments for MAXfitness Pro (only if you subscribe) | Stripe, Inc. |
-| **Google AdMob** | Ads in the free plan of the mobile apps | Google |
 
 That's the entire list. When you sign in with Google, Google shares your name, email and profile picture with us through Firebase. Our infrastructure runs on Google Cloud. If you buy Pro, Stripe processes your payment details under [its own privacy policy](https://stripe.com/privacy). We never receive your full card number; we store only your Stripe customer ID and your subscription status, so we know which plan you're on. Your data may be processed by Google as part of providing these services, under their own privacy terms.
 
@@ -82,7 +75,7 @@ If you're in the **EU/EEA, UK, or Switzerland (GDPR)** or in **California (CCPA/
 
 To exercise any of these, email **abyans@gmail.com**. We aim to respond within 30 days.
 
-The lawful basis for processing under GDPR is **performance of a contract** (operating the service you signed up for) and **your consent** (for sending meal photos and workout context to Gemini, and for personalized ads in the mobile apps).
+The lawful basis for processing under GDPR is **performance of a contract** (operating the service you signed up for) and **your consent** (for sending meal photos and workout context to Gemini).
 
 ## 5. Data Retention
 

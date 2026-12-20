@@ -41,8 +41,7 @@ import { useAuth } from './hooks/useAuth'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { askConfirm } from './lib/confirm'
 import { UpgradeSheet } from './components/UpgradeSheet'
-import { clearAccount, refreshAccount, useProState, useUpgradeReason, waitForPro } from './lib/pro'
-import { maybeShowInterstitial, setBanner } from './lib/ads'
+import { clearAccount, refreshAccount, waitForPro } from './lib/pro'
 import { firebaseEnabled, getIdToken } from './lib/firebase'
 import { checkBackend, type UsageInfo } from './lib/api'
 import { uid } from './storage'
@@ -132,18 +131,6 @@ function App() {
       void sub.then((h) => h.remove())
     }
   }, [tab, snapOpen, moreOpen, live, liveMin])
-
-  // Ads (app only, free plan only): a banner above the tab bar, hidden while a workout, the meal
-  // camera, the More sheet or the upgrade sheet is open so it never covers controls.
-  const proState = useProState()
-  const upgradeOpen = useUpgradeReason() !== null
-  const showAds = isNative && proState === 'free' && !!auth.user && !!profile.onboardedAt
-  const bannerVisible = showAds && !live && !snapOpen && !moreOpen && !upgradeOpen
-  useEffect(() => {
-    if (!isNative) return
-    const navH = document.querySelector('.bottom-nav')?.getBoundingClientRect().height ?? 0
-    void setBanner(bannerVisible, navH)
-  }, [bannerVisible])
 
   // Plan (free/pro) for the signed-in account.
   useEffect(() => {
@@ -565,7 +552,6 @@ function App() {
               setWorkouts([w, ...workouts])
               setLiveMin(false)
               setTab('history')
-              if (showAds) void maybeShowInterstitial()
             }}
           />
         )}
